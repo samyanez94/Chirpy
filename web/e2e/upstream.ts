@@ -10,6 +10,17 @@ createServer((req, res) => {
   }
   const author = { id: '1', displayName: 'Test Sparrow', username: 'testbird', avatarURL: null }
   if (req.url === '/functions/v1/profile') return res.end(JSON.stringify(author))
+  const url = new URL(req.url!, 'http://localhost')
+  if (url.pathname === '/functions/v1/search') {
+    const term = url.searchParams.get('q')
+    const next = url.searchParams.get('cursor') === 'result+2'
+    const count = term === 'nothing' ? 0 : next ? 1 : 20
+    const posts = Array.from({ length: count }, (_, index) => ({
+      id: String(next ? 21 : index + 1), author, text: term + ' result ' + (next ? 21 : index + 1),
+      createdAt: '2026-01-01T00:00:00Z', imageURL: null, isLiked: false, likeCount: 1,
+    }))
+    return res.end(JSON.stringify({ posts, hasMore: count === 20, nextCursor: count === 20 ? 'result+2' : null }))
+  }
   const profile = req.url?.endsWith('&profile_id=1')
   const filter = profile ? '&profile_id=1' : ''
   const next = req.url === '/functions/v1/feed?limit=20&cursor=page%2B2' + filter

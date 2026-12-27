@@ -1,6 +1,6 @@
 # Chirpy for the web
 
-This React and TypeScript preview includes Home, Search and Profile. It uses artwork from the repository’s `supabase/assets` directory. The shell loads the shared profile and posts through a read-only server adapter. Home and Profile share a paginated feed with refresh and automatic or manual loading. Profile shows only the shared author’s posts. Open a post from either list and use Close, Escape or browser Back to return to the same spot. Search still shows a preview.
+This React and TypeScript preview includes Home, Search and Profile. It uses artwork from the repository’s `supabase/assets` directory. The shell loads the shared profile and posts through a read-only server adapter. Home, Search and Profile share a paginated feed with refresh and automatic or manual loading. Profile shows only the shared author’s posts. Open a post from any list and use Close, Escape or browser Back to return to the same spot. Search waits 300 ms after edits, then saves the trimmed query in the URL. Use 2–100 Unicode code points. Back and Forward restore previous searches.
 
 With Node.js 26 and npm, run from the repository root:
 
@@ -18,7 +18,7 @@ Open the local URL Vite prints. Try `/`, `/search?q=bagel` and `/profile` at nar
 
 Run `npm run build` and then `npm start` from `web/`. The Express server defaults to `http://127.0.0.1:4173` (override with `HOST` and `PORT`). Provide the same two settings at runtime via environment variables or .env.local. Serve the app behind restricted access since anyone reaching the adapter can read the shared data.
 
-Both servers accept GET requests to `/api/profile` and `/api/feed`. To smoke-test locally, open Profile, then visit `/api/feed?limit=2` and check for two posts and a cursor.
+Both servers accept GET requests to `/api/profile`, `/api/feed` and `/api/search`. To smoke-test locally, open Profile, then visit `/api/feed?limit=2` and check for two posts and a cursor. Search for `bagel` and open a result.
 
 ## Validation
 

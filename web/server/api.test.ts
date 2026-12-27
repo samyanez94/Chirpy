@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import express from 'express'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { api } from './api.ts'
-import { getFeed, getProfile } from '../src/api/client'
+import { getFeed, getProfile, searchPosts } from '../src/api/client'
 
 const servers: Server[] = []
 async function listen(server: Server) {
@@ -84,5 +84,16 @@ test('rejects unsupported operations and missing configuration before forwarding
   const response = await fetch(unconfigured + '/api/profile')
   expect(response.status).toBe(503)
   expect(await response.json()).toMatchObject({ error: { code: 'configuration_error' } })
+  expect(calls).toHaveLength(count)
+})
+
+test('search encodes the exact trimmed term and cursor, rejecting invalid requests locally', async () => {
+  await searchPosts('  Bagel & +  ', { cursor: 'x+y' })
+  expect(calls.at(-1)).toBe('/functions/v1/search?q=Bagel+%26+%2B&limit=20&cursor=x%2By')
+  const count = calls.length
+  for (const params of ['', 'q=x', 'q=ab%00', 'q=ab&q=cd', 'q=ab&profile_id=1']) {
+    expect((await fetch('/api/search?' + params)).status).toBe(400)
+  }
+  expect((await fetch('/api/search?q=ab', { method: 'POST' })).status).toBe(405)
   expect(calls).toHaveLength(count)
 })

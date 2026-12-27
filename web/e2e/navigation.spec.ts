@@ -8,6 +8,9 @@ test('each destination supports direct entry and reload', async ({ page }) => {
     await expect(page.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
     if (path === '/') {
       await expect(page.getByRole('article')).toHaveCount(20)
+    } else if (path.startsWith('/search')) {
+      await expect(page.getByRole('searchbox')).toHaveValue('bagel')
+      await expect(page.getByText('bagel result 1', { exact: true })).toBeVisible()
     } else {
       await expect(page.locator('main img')).toHaveJSProperty('complete', true)
       expect(await page.locator('main img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)

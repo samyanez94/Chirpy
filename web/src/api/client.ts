@@ -65,3 +65,9 @@ export function getFeed({ cursor, profileId, limit = 20, signal }: FeedOptions =
   if (profileId) params.set('profile_id', profileId)
   return get('feed?' + params, feedPage, signal)
 }
+
+export function searchPosts(query: string, { cursor, limit = 20, signal }: Omit<FeedOptions, 'profileId'> = {}) {
+  const params = new URLSearchParams({ q: query.trim(), limit: String(limit) })
+  if (cursor != null) params.set('cursor', cursor)
+  return get('search?' + params, feedPage, signal)
+}
