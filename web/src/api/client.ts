@@ -7,16 +7,18 @@ const profile = z.object({
   avatarURL: z.string().nullable(),
 })
 
+const post = z.object({
+  id: z.string(),
+  author: profile,
+  text: z.string(),
+  imageURL: z.string().nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  isLiked: z.boolean(),
+  likeCount: z.number().int(),
+})
+
 const feedPage = z.object({
-  posts: z.array(z.object({
-    id: z.string(),
-    author: profile,
-    text: z.string(),
-    imageURL: z.string().nullable(),
-    createdAt: z.iso.datetime({ offset: true }),
-    isLiked: z.boolean(),
-    likeCount: z.number().int(),
-  })),
+  posts: z.array(post),
   nextCursor: z.string().nullable(),
   hasMore: z.boolean(),
 })
@@ -37,8 +39,8 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal, method = 'GET'): Promise<T> {
-  const response = await fetch('/api/' + path, { signal, method })
+async function request<T>(path: string, schema: z.ZodType<T>, options: RequestInit = {}, expectedStatus = 200): Promise<T> {
+  const response = await fetch('/api/' + path, options)
   const data = await response.json().catch(() => null)
   const requestID = response.headers.get('x-request-id') ?? undefined
   if (!response.ok) {
@@ -47,14 +49,14 @@ async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSign
       error?.message ?? 'Request failed.', error?.requestID ?? requestID)
   }
   const result = schema.safeParse(data)
-  if (!result.success) {
+  if (response.status !== expectedStatus || !result.success) {
     throw new ApiError(response.status, 'invalid_response', 'Unexpected Chirpy response.', requestID)
   }
   return result.data
 }
 
 export function getProfile(signal?: AbortSignal) {
-  return request('profile', profile, signal)
+  return request('profile', profile, { signal })
 }
 
 type FeedOptions = { cursor?: string | null; profileId?: string; limit?: number; signal?: AbortSignal }
@@ -63,13 +65,13 @@ export function getFeed({ cursor, profileId, limit = 20, signal }: FeedOptions =
   const params = new URLSearchParams({ limit: String(limit) })
   if (cursor != null) params.set('cursor', cursor)
   if (profileId) params.set('profile_id', profileId)
-  return request('feed?' + params, feedPage, signal)
+  return request('feed?' + params, feedPage, { signal })
 }
 
 export function searchPosts(query: string, { cursor, limit = 20, signal }: Omit<FeedOptions, 'profileId'> = {}) {
   const params = new URLSearchParams({ q: query.trim(), limit: String(limit) })
   if (cursor != null) params.set('cursor', cursor)
-  return request('search?' + params, feedPage, signal)
+  return request('search?' + params, feedPage, { signal })
 }
 
 export type Post = FeedPage['posts'][number]
@@ -80,5 +82,13 @@ export function setLike(postID: string, liked: boolean) {
     isLiked: z.boolean(),
     likeCount: z.number().int().nonnegative(),
   })
-  return request('posts/' + encodeURIComponent(postID) + '/like', update, undefined, liked ? 'POST' : 'DELETE')
+  return request('posts/' + encodeURIComponent(postID) + '/like', update, { method: liked ? 'POST' : 'DELETE' })
+}
+
+export function createPost(text: string) {
+  return request('posts', post, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  }, 201)
 }

@@ -1,0 +1,54 @@
+.compose, .dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  background: var(--accent);
+  color: var(--surface);
+  font: inherit;
+  font-weight: 650;
+  min-height: 44px;
+  padding: .75rem 1.25rem;
+  border-radius: 2rem;
+  border: none;
+  cursor: pointer;
+}
+.compose:hover, .dialog button:hover { text-decoration: underline; }
+.dialog button:disabled { cursor: default; opacity: .55; }
+body:has(.dialog[open]) { overflow: hidden; }
+.dialog {
+  box-sizing: border-box;
+  width: min(34rem, 100% - 2rem);
+  max-height: 90dvh;
+  padding: 1.4rem;
+  background: var(--surface);
+  color: inherit;
+  border: 0;
+  border-radius: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.dialog::backdrop { background: rgb(8 24 40 / 55%); }
+.dialog header, .dialog footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dialog h2 { margin: 0; }
+.dialog header button { background: var(--highlight); color: var(--accent); padding: .65rem; }
+.dialog p, .dialog span { color: var(--muted); font-size: .925rem; }
+.dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  padding: .9rem;
+  font: inherit;
+  color: inherit;
+  background: inherit;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+}
+.dialog textarea:focus { outline: 2px solid var(--accent); }
+.dialog [role="alert"] { color: inherit; font-weight: 600; }
+@media (max-width: 44rem) {
+  .compose { flex: 1; flex-direction: column; padding: .4rem 0; font-size: .875rem; gap: .1rem; }
+}

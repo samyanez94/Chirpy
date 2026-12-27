@@ -1,5 +1,6 @@
 import { Bird, House, Search, UserRound } from 'lucide-react'
 import { Link, NavLink, Route, Routes } from 'react-router'
+import { Composer } from './features/composer/Composer'
 import { Feed } from './features/feed/Feed'
 import { SearchPage } from './features/search/SearchPage'
 import { useState } from 'react'
@@ -46,6 +47,7 @@ function Shell() {
             <Icon aria-hidden />{label}
           </NavLink>
         ))}
+        {user && <Composer profile={user} />}
         {user && (
           <div className={styles.identity}>
             <img src={user.avatarURL ?? fallback} alt="" />

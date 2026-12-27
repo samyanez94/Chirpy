@@ -112,6 +112,7 @@
 
   .shell h1 { font-size: 1.3rem; margin-bottom: 1rem; }
   .shell nav {
+    z-index: 2;
     top: auto;
     align-self: stretch;
     order: 1;

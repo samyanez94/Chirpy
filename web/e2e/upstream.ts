@@ -14,6 +14,19 @@ createServer((req, res) => {
   }
   const author = { id: '1', displayName: 'Test Sparrow', username: 'testbird', avatarURL: null }
   if (req.url === '/functions/v1/profile') return res.end(JSON.stringify(author))
+  if (req.url === '/functions/v1/posts' && req.method === 'POST') {
+    let body = ''
+    req.setEncoding('utf8')
+    req.on('data', part => { body += part })
+    req.on('end', () => {
+      const { text } = JSON.parse(body)
+      res.writeHead(201).end(JSON.stringify({
+        id: postId(22), author, text, imageURL: null, createdAt: '2026-01-02T00:00:00Z',
+        isLiked: false, likeCount: 0,
+      }))
+    })
+    return
+  }
   const url = new URL(req.url!, 'http://localhost')
   if (url.pathname === '/functions/v1/posts/' + postId(1) + '/like') {
     const liked = req.method === 'POST'
