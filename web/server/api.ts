@@ -15,24 +15,26 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
       res.status(status).json({ error: { code, message } })
     }
     const [path, query] = req.url.split(/\?(.*)/s)
-    const like = /^\/posts\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/like$/i.test(path)
+    const post = /^\/posts\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(\/like)?$/i.exec(path)
     const create = path === '/posts'
-    if (!like && !create && path !== '/profile' && path !== '/feed' && path !== '/search') {
+    if (!post && !create && path !== '/profile' && path !== '/feed' && path !== '/search') {
       return fail(404, 'not_found', 'Unknown API route.')
     }
-    const methods = like ? ['POST', 'DELETE'] : create ? ['POST'] : ['GET']
+    const methods = post
+      ? (post[1] ? ['POST', 'DELETE'] : ['DELETE'])
+      : (create ? ['POST'] : ['GET'])
     if (!methods.includes(req.method)) {
       res.set('Allow', methods.join(', '))
       return fail(405, 'method_not_allowed', 'Unsupported request method.')
     }
-    if (like || create) {
+    if (post || create) {
       const expected = env.CHIRPY_WEB_ORIGIN || req.protocol + '://' + req.headers.host
       if (req.headers.origin !== expected || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
         return fail(403, 'forbidden', 'A same-origin request is required.')
       }
       if (query) return fail(400, 'invalid_request', 'Writes do not accept query parameters.')
-      if (like && (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0)) {
-        return fail(400, 'invalid_request', 'Likes do not accept parameters or a body.')
+      if (post && (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0)) {
+        return fail(400, 'invalid_request', 'This request does not accept a body.')
       }
     }
     if (!origin || !key || !['https:', 'http:'].includes(origin.protocol)
@@ -76,9 +78,13 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
         redirect: 'error',
         signal: AbortSignal.timeout(10000),
       })
-      const data = await upstream.json()
       const requestID = upstream.headers.get('x-request-id')
       if (requestID) res.set('x-request-id', requestID)
+      if (upstream.status === 204) {
+        res.status(204).end()
+        return
+      }
+      const data = await upstream.json()
       res.status(upstream.status).json(data)
     } catch {
       fail(502, 'upstream_error', 'Chirpy is temporarily unavailable.')

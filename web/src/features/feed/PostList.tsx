@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Bird, ChevronRight, Heart, X } from 'lucide-react'
+import { Bird, ChevronRight, Heart, Trash2, X } from 'lucide-react'
 import { useLike } from './likes'
-import type { Post } from '../../api/client'
+import { skipToken, useIsMutating, useQuery } from '@tanstack/react-query'
+import { useDeletePost } from './deletion'
+import type { Post, Profile } from '../../api/client'
 import styles from './Feed.module.css'
 
 
@@ -67,6 +69,10 @@ function PostRow({ post, now, onOpen }: { post: Post; now: number; onOpen?: () =
 
 function PostDetail({ post, now, close }: { post: Post; now: number; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const confirmation = useRef<HTMLDialogElement>(null)
+  const { data: profile } = useQuery<Profile>({ queryKey: ['profile'], queryFn: skipToken })
+  const deletion = useDeletePost(post.id, close)
+  const busy = useIsMutating({ mutationKey: ['post', post.id] }) > 0
   useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
@@ -81,6 +87,29 @@ function PostDetail({ post, now, close }: { post: Post; now: number; close: () =
         <button aria-label="Close post" onClick={close}><X aria-hidden /></button>
       </header>
       <PostRow post={post} now={now} />
+      {profile?.id === post.author.id && (
+        <div className={styles.actions}>
+          <button disabled={busy} onClick={() => {
+            deletion.reset()
+            confirmation.current?.showModal()
+          }}>
+            <Trash2 aria-hidden size={18} /> Delete post
+          </button>
+          <dialog ref={confirmation} aria-labelledby="confirm-title" aria-describedby="consequence"
+            onCancel={event => {
+              event.stopPropagation()
+              if (busy) event.preventDefault()
+            }}>
+            <h2 id="confirm-title">Delete this post?</h2>
+            <p id="consequence">This permanently removes the post and its likes for everyone using @{profile.username}.</p>
+            {deletion.failed && <p role="alert">Couldn’t delete this post. Try again.</p>}
+            <footer>
+              <button disabled={busy} onClick={() => confirmation.current?.close()}>Cancel</button>
+              <button disabled={busy} onClick={deletion.confirm}>{busy ? 'Deleting…' : 'Delete'}</button>
+            </footer>
+          </dialog>
+        </div>
+      )}
     </dialog>
   )
 }

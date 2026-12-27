@@ -1,5 +1,6 @@
+import { withoutDeleted } from './deletion'
 import { likeVersion, useConfirmedLikes } from './likes'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { ApiError, getFeed, searchPosts } from '../../api/client'
 import { PostList } from './PostList'
@@ -8,16 +9,17 @@ import styles from './Feed.module.css'
 type FeedProps = { profileId?: string; query?: never } | { query: string; profileId?: never }
 
 export function Feed({ profileId, query }: FeedProps) {
+  const client = useQueryClient()
   const likes = useConfirmedLikes()
   const feed = useInfiniteQuery({
     queryKey: query ? ['search', query] : profileId ? ['feed', 'profile', profileId] : ['feed', 'home'],
     initialPageParam: null as string | null,
-    queryFn: async ({ pageParam, signal, client }) => {
+    queryFn: async ({ pageParam, signal }) => {
       const version = likeVersion(client)
       const page = query
         ? await searchPosts(query, { cursor: pageParam, signal })
         : await getFeed({ cursor: pageParam, profileId, signal })
-      return { ...page, version }
+      return { ...withoutDeleted(client, page), version }
     },
     getNextPageParam: (last, _pages, _param, cursors) =>
       last.hasMore && last.nextCursor && !cursors.includes(last.nextCursor)
@@ -25,7 +27,7 @@ export function Feed({ profileId, query }: FeedProps) {
     retry: false,
     staleTime: 60_000,
   })
-  const posts = feed.data?.pages.flatMap(page => page.posts.map(post => {
+  const posts = feed.data?.pages.flatMap(page => withoutDeleted(client, page).posts.map(post => {
     const update = likes[post.id]
     return update?.version > page.version
       ? { ...post, isLiked: update.isLiked, likeCount: update.likeCount }

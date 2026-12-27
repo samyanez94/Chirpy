@@ -131,3 +131,40 @@ body:has(.detail[open]) { overflow: hidden; }
 .like:hover { background: var(--highlight); }
 .like[aria-pressed="true"] { color: #d73261; }
 .like:disabled { opacity: .6; cursor: wait; }
+
+.actions {
+  --danger: #b4203a;
+  border-top: 1px solid var(--border);
+  padding: .5rem 1rem;
+}
+@media (prefers-color-scheme: dark) {
+  .actions { --danger: #ff96a7; }
+}
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 650;
+  border-radius: 2rem;
+  border: none;
+  cursor: pointer;
+  color: var(--danger);
+  background: transparent;
+}
+.actions button:disabled { opacity: .6; cursor: wait; }
+.actions dialog {
+  box-sizing: border-box;
+  width: min(25rem, 100% - 2rem);
+  color: inherit;
+  background: var(--surface);
+  padding: 1.5rem;
+  border: none;
+  border-radius: 1.25rem;
+}
+.actions dialog::backdrop { background: rgb(8 24 40 / 55%); }
+.actions footer { display: flex; justify-content: flex-end; gap: .75rem; }
+.actions footer button { padding: .5rem 1rem; color: inherit; background: var(--highlight); }
+.actions footer button:last-child { background: var(--danger); color: var(--surface); }
+.actions [role="alert"] { color: var(--danger); }
