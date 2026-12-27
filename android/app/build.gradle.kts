@@ -20,7 +20,7 @@ fun quoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("
 
 android {
     namespace = "com.samuel.chirpy"
-    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.samuel.chirpy"
         minSdk = 26
