@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Bird, ChevronRight, Heart, X } from 'lucide-react'
-import type { FeedPage } from '../../api/client'
+import { useLike } from './likes'
+import type { Post } from '../../api/client'
 import styles from './Feed.module.css'
 
-type Post = FeedPage['posts'][number]
 
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
@@ -18,6 +18,7 @@ function timestamp(date: Date, now: number) {
 }
 
 function PostRow({ post, now, onOpen }: { post: Post; now: number; onOpen?: () => void }) {
+  const like = useLike(post)
   const [brokenAvatar, setBrokenAvatar] = useState<string>()
   const [brokenImage, setBrokenImage] = useState<string>()
   const { author, imageURL, likeCount } = post
@@ -43,8 +44,12 @@ function PostRow({ post, now, onOpen }: { post: Post; now: number; onOpen?: () =
         </time>
       )}
       <footer>
-        <Heart size={18} aria-hidden fill={post.isLiked ? 'currentColor' : 'none'} />
-        {likeCount} {likeCount === 1 ? 'like' : 'likes'}
+        <button className={styles.like} aria-pressed={post.isLiked}
+          aria-label={post.isLiked ? 'Unlike post' : 'Like post'}
+          disabled={like.pending} onClick={like.toggle}>
+          <Heart size={18} aria-hidden fill={post.isLiked ? 'currentColor' : 'none'} />
+          <span>{likeCount} {likeCount === 1 ? 'like' : 'likes'}</span>
+        </button>
         {onOpen && (
           <button className={styles.open} aria-haspopup="dialog"
             aria-label={`Open post by ${author.displayName}: ${post.text}`} onClick={event => {
@@ -55,6 +60,7 @@ function PostRow({ post, now, onOpen }: { post: Post; now: number; onOpen?: () =
           </button>
         )}
       </footer>
+      {like.failed && <small role="alert">Couldn’t update the like. Tap the heart to retry.</small>}
     </article>
   )
 }
