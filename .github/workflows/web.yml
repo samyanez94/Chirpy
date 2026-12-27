@@ -33,3 +33,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run check
+        env:
+          CHIRPY_API_KEY: web-test-sentinel
+      - name: Verify the server key is absent from browser assets
+        run: if grep -rFq web-test-sentinel dist; then exit 1; fi

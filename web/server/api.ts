@@ -1,0 +1,47 @@
+import type { RequestHandler } from 'express'
+
+export function api(env: NodeJS.ProcessEnv): RequestHandler {
+  const key = env.CHIRPY_API_KEY?.trim()
+  const base = env.CHIRPY_API_BASE_URL?.trim()
+  const origin = base && URL.canParse(base) ? new URL(base) : null
+
+  return async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    const fail = (status: number, code: string, message: string) => {
+      res.status(status).json({ error: { code, message } })
+    }
+    const [path, query] = req.url.split(/\?(.*)/s)
+    if (path !== '/profile' && path !== '/feed') {
+      return fail(404, 'not_found', 'Unknown API route.')
+    }
+    if (req.method !== 'GET') {
+      res.set('Allow', 'GET')
+      return fail(405, 'method_not_allowed', 'Only GET is supported.')
+    }
+    if (!origin || !key || !['https:', 'http:'].includes(origin.protocol)
+        || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
+      return fail(503, 'configuration_error', 'Configure CHIRPY_API_BASE_URL and CHIRPY_API_KEY on the server.')
+    }
+    const url = new URL('/functions/v1' + path, origin)
+    for (const [name, value] of new URLSearchParams(query)) {
+      if (path !== '/feed' || !['limit', 'cursor', 'profile_id'].includes(name)) {
+        return fail(400, 'invalid_request', 'Unsupported query parameter.')
+      }
+      url.searchParams.append(name, value)
+    }
+
+    try {
+      const upstream = await fetch(url, {
+        headers: { 'X-Chirpy-API-Key': key },
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
+      })
+      const data = await upstream.json()
+      const requestID = upstream.headers.get('x-request-id')
+      if (requestID) res.set('x-request-id', requestID)
+      res.status(upstream.status).json(data)
+    } catch {
+      fail(502, 'upstream_error', 'Chirpy is temporarily unavailable.')
+    }
+  }
+}
