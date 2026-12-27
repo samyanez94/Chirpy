@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import { HomeFeed } from './HomeFeed'
+import { MemoryRouter } from 'react-router'
+import { Feed } from './Feed'
 
 const post = {
   id: '1', text: 'Found a bagel', author: { id: '2', displayName: 'Pip', username: 'crumbclub', avatarURL: null },
@@ -16,7 +17,7 @@ function page(posts = [post], nextCursor: string | null = null) {
 function mount(...responses: Response[]) {
   const request = vi.fn(async () => responses.shift())
   vi.stubGlobal('fetch', request)
-  render(<QueryClientProvider client={new QueryClient()}><HomeFeed /></QueryClientProvider>)
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Feed /></MemoryRouter></QueryClientProvider>)
   return request
 }
 

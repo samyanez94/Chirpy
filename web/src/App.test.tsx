@@ -7,7 +7,8 @@ import { App } from './App'
 const profile = { id: '1', displayName: 'Demo Sparrow', username: 'demo', avatarURL: null }
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json(profile)))
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url === '/api/profile'
+    ? profile : { posts: [], nextCursor: null, hasMore: false })))
 })
 
 afterEach(() => {
@@ -35,4 +36,12 @@ test('profile recovers after a configuration failure', async () => {
   expect((await screen.findByRole('alert')).textContent).toContain('API URL and key')
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('heading', { name: 'Demo Sparrow' })).toBeTruthy()
+})
+
+test('profile loads an empty filtered timeline only after receiving the profile', async () => {
+  render(<MemoryRouter initialEntries={['/profile']}><App /></MemoryRouter>)
+  expect(await screen.findByText('No posts yet.')).toBeTruthy()
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual([
+    '/api/profile', '/api/feed?limit=20&profile_id=1',
+  ])
 })

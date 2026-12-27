@@ -4,11 +4,11 @@ import { ApiError, getFeed } from '../../api/client'
 import { PostList } from './PostList'
 import styles from './Feed.module.css'
 
-export function HomeFeed() {
+export function Feed({ profileId }: { profileId?: string }) {
   const feed = useInfiniteQuery({
-    queryKey: ['feed', 'home'],
+    queryKey: profileId ? ['feed', 'profile', profileId] : ['feed', 'home'],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam, signal }) => getFeed({ cursor: pageParam, signal }),
+    queryFn: ({ pageParam, signal }) => getFeed({ cursor: pageParam, profileId, signal }),
     getNextPageParam: (last, _pages, _param, cursors) =>
       last.hasMore && last.nextCursor && !cursors.includes(last.nextCursor)
         ? last.nextCursor : undefined,
@@ -22,9 +22,8 @@ export function HomeFeed() {
 
   return (
     <>
-      <title>Home · Chirpy</title>
       <div className={styles.heading}>
-        <h1>Home</h1>
+        {profileId ? <h2>Posts</h2> : <h1>Home</h1>}
         <button disabled={feed.isFetching} onClick={() => feed.refetch()}>
           <RefreshCw size={17} aria-hidden />
           {feed.isRefetching ? 'Refreshing…' : 'Refresh'}
