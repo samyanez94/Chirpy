@@ -28,6 +28,9 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
       return fail(405, 'method_not_allowed', 'Unsupported request method.')
     }
     if (post || create) {
+      if (env.CHIRPY_READ_ONLY === 'true') {
+        return fail(403, 'read_only', 'This preview is read-only.')
+      }
       const expected = env.CHIRPY_WEB_ORIGIN || req.protocol + '://' + req.headers.host
       if (req.headers.origin !== expected || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
         return fail(403, 'forbidden', 'A same-origin request is required.')

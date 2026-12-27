@@ -22,10 +22,11 @@ test('each destination supports direct entry and reload', async ({ page }) => {
 test('keyboard navigation and browser history', async ({ page }, info) => {
   await page.goto('/')
   const nav = page.getByRole('navigation')
-  await expect(nav).toHaveCSS('flex-direction', info.project.name === 'phone' ? 'row' : 'column')
-  await page.keyboard.press('Tab')
+  await expect(nav).toHaveCSS('flex-direction', info.project.name.endsWith('-phone') ? 'row' : 'column')
+  const tab = process.platform === 'darwin' && info.project.use.browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.keyboard.press(tab)
   await expect(page.getByRole('link', { name: 'Home' })).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
   await page.keyboard.press('Enter')
   await expect(page).toHaveTitle('Search · Chirpy')
   await page.getByRole('link', { name: 'Profile' }).click()

@@ -30,13 +30,15 @@ Open a post by the shared profile and choose **Delete post** to review the confi
 
 Tests use a stub server and require no credentials.
 
-From `web/`, install Chromium once and run the complete suite:
+From `web/`, install the Playwright browsers once and run the complete suite:
 
 ```sh
-npx playwright install chromium --only-shell
+npx playwright install chromium firefox webkit --only-shell
 npm run check
 ```
 
 On Linux, add `--with-deps` to the install command if system libraries are missing.
 
-Run individual checks with `npm run lint`, `npm run typecheck` and `npm test`. Run `npm run build` before `npm run e2e` to test the latest production bundle. Playwright starts a preview on port 4173 and checks phone and desktop layouts in Chromium.
+Run individual checks with `npm run lint`, `npm run typecheck` and `npm test`. Run `npm run build` before `npm run e2e` to test the latest production bundle. Playwright starts a preview on port 4173 and a stub upstream on 4174. The suite checks phone and desktop layouts in Chromium, Firefox and WebKit. Use `npm run e2e -- --project=chromium-phone` for a focused run.
+
+See the [web release guide](../docs/Web-Release.md) for hosting, verification, screenshots and recovery.
