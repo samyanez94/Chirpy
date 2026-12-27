@@ -24,7 +24,7 @@ test('unknown routes offer a way home to the shared profile', async () => {
   const user = userEvent.setup()
   render(<MemoryRouter initialEntries={['/missing']}><App /></MemoryRouter>)
   await user.click(screen.getByRole('link', { name: 'Back to Home' }))
-  await user.click(screen.getByRole('link', { name: 'View demo profile' }))
+  await user.click(screen.getByRole('link', { name: 'Profile' }))
   expect(await screen.findByRole('heading', { name: 'Demo Sparrow' })).toBeTruthy()
 })
 

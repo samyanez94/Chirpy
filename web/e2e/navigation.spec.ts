@@ -6,8 +6,12 @@ test('each destination supports direct entry and reload', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
     await page.reload()
     await expect(page.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
-    await expect(page.locator('main img')).toHaveJSProperty('complete', true)
-    expect(await page.locator('main img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    if (path === '/') {
+      await expect(page.getByRole('article')).toHaveCount(20)
+    } else {
+      await expect(page.locator('main img')).toHaveJSProperty('complete', true)
+      expect(await page.locator('main img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    }
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
   }
 })
@@ -32,4 +36,13 @@ test('the browser loads the shared profile without credentials', async ({ page }
   await page.goto('/profile')
   await expect(page.getByRole('heading', { name: 'Test Sparrow' })).toBeVisible()
   expect(await (await request).headerValue('x-chirpy-api-key')).toBeNull()
+})
+
+test('scrolling near the end loads the next page and keeps navigation visible', async ({ page }) => {
+  await page.goto('/')
+  await page.getByText('Crumb 16', { exact: true }).scrollIntoViewIfNeeded()
+  await expect(page.getByText('Last crumb')).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(21)
+  await expect(page.getByRole('link', { name: 'Search' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0)
 })

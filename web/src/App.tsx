@@ -1,6 +1,6 @@
 import { Bird, House, Search, UserRound } from 'lucide-react'
 import { Link, NavLink, Route, Routes } from 'react-router'
-import nest from '../../supabase/assets/posts/sparrow-nest-v1.jpg'
+import { HomeFeed } from './features/feed/HomeFeed'
 import pigeon from '../../supabase/assets/posts/pigeon-bagel-v1.jpg'
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
@@ -55,14 +55,7 @@ function Shell() {
       </nav>
       <main>
         <Routes>
-          <Route path="/" element={
-            <Page name="Home">
-              <img src={nest} alt="A sparrow inspecting its nest" />
-              <h2>Welcome to the flock</h2>
-              <p>The feed is coming soon. For now, meet the bird everyone shares on Chirpy.</p>
-              <Link to="/profile">View demo profile</Link>
-            </Page>
-          } />
+          <Route path="/" element={<HomeFeed />} />
           <Route path="/search" element={
             <Page name="Search">
               <img src={pigeon} alt="A pigeon with a bagel" />

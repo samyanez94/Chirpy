@@ -43,6 +43,9 @@
 }
 
 .shell nav {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
   display: flex;
   flex-direction: column;
   gap: .5rem;
@@ -109,6 +112,8 @@
 
   .shell h1 { font-size: 1.3rem; margin-bottom: 1rem; }
   .shell nav {
+    top: auto;
+    align-self: stretch;
     order: 1;
     position: sticky;
     bottom: 0;
