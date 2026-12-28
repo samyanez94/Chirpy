@@ -2,7 +2,8 @@
   --surface: white;
   --muted: #526474;
   --accent: #007AFF;
-  --on-accent: #001329;
+  --accent-fill: #096DE3;
+  --on-accent: white;
   --accent-text: #0059ba;
   --highlight: #dcebff;
   --border: #dce6eb;
@@ -17,8 +18,6 @@
     color-scheme: dark;
     --surface: #161E29;
     --muted: #A6B6C9;
-    --accent-fill: #096DE3;
-    --on-accent: white;
     --accent-text: #69AFFF;
     --highlight: #202D3D;
     --border: #2D3F54;
@@ -97,7 +96,7 @@
 .panel span, .panel p { color: var(--muted); }
 .panel p { max-width: 24rem; margin: .6rem auto 0; }
 .panel button { border: none; font: inherit; cursor: pointer; padding: .75rem 1.15rem; border-radius: 2rem; }
-.panel button, .panel a { margin-top: 1.25rem; background: var(--accent-fill, var(--accent)); color: var(--on-accent); }
+.panel button, .panel a { margin-top: 1.25rem; background: var(--accent-fill); color: var(--on-accent); }
 
 .identity {
   display: flex;
