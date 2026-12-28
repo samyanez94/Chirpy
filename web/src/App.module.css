@@ -1,8 +1,10 @@
 :global(body) {
   --surface: white;
   --muted: #526474;
-  --accent: #076989;
-  --highlight: #def4fc;
+  --accent: #007AFF;
+  --on-accent: #001329;
+  --accent-text: #0059ba;
+  --highlight: #dcebff;
   --border: #dce6eb;
   margin: 0;
   background: #f6f9fb;
@@ -12,13 +14,16 @@
 
 @media (prefers-color-scheme: dark) {
   :global(body) {
-    --surface: #182733;
-    --muted: #b5c8d5;
-    --accent: #88dafa;
-    --highlight: #184359;
-    --border: #334552;
-    background: #101b24;
-    color: #f4f9fc;
+    color-scheme: dark;
+    --surface: #161E29;
+    --muted: #A6B6C9;
+    --accent-fill: #096DE3;
+    --on-accent: white;
+    --accent-text: #69AFFF;
+    --highlight: #202D3D;
+    --border: #2D3F54;
+    background: var(--surface);
+    color: #F5F7FB;
   }
 }
 
@@ -65,9 +70,16 @@
 }
 
 .shell nav a { justify-content: flex-start; }
+.shell a[aria-current] svg { color: var(--accent); }
 .shell a:hover { text-decoration: underline; }
 .shell a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.shell a[aria-current] { background: var(--highlight); color: var(--accent); }
+.shell a[aria-current] { background: var(--highlight); color: var(--accent-text); }
+@media (prefers-color-scheme: dark) {
+  .brand { color: inherit; }
+  .brand svg { color: var(--accent); }
+  .shell a[aria-current] svg { color: var(--accent-text); }
+  .shell a[aria-current] { background: #142C4C; color: white; }
+}
 .shell main { grid-area: 1 / 2 / 3; }
 .shell h1 { margin: 0 0 1.5rem; font-size: 1.65rem; }
 
@@ -85,7 +97,7 @@
 .panel span, .panel p { color: var(--muted); }
 .panel p { max-width: 24rem; margin: .6rem auto 0; }
 .panel button { border: none; font: inherit; cursor: pointer; padding: .75rem 1.15rem; border-radius: 2rem; }
-.panel button, .panel a { margin-top: 1.25rem; background: var(--accent); color: var(--surface); }
+.panel button, .panel a { margin-top: 1.25rem; background: var(--accent-fill, var(--accent)); color: var(--on-accent); }
 
 .identity {
   display: flex;

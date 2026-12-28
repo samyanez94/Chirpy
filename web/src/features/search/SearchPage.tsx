@@ -2,7 +2,6 @@ import { searchError } from '../../../shared/search'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Search } from 'lucide-react'
-import pigeon from '../../../../supabase/assets/posts/pigeon-bagel-v1.jpg'
 import { Feed } from '../feed/Feed'
 import styles from './SearchPage.module.css'
 
@@ -40,7 +39,6 @@ export function SearchPage() {
       </div>
       {!term ? (
         <section className={styles.intro}>
-          <img src={pigeon} alt="A pigeon with a bagel" />
           <h2>Looking for crumbs?</h2>
           <p id="search-help">Search the flock’s posts. Try “bagel” or “nest”.</p>
         </section>
