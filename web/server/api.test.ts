@@ -28,6 +28,10 @@ beforeAll(async () => {
       res.writeHead(401).end('{}')
       return
     }
+    if (req.url?.endsWith('/like')) {
+      res.end(JSON.stringify({ method: req.method }))
+      return
+    }
     if (req.url === '/functions/v1/profile') {
       res.setHeader('x-request-id', 'trace-1')
       res.writeHead(503).end(JSON.stringify({ error: { code: 'unavailable', message: 'Try later' } }))
@@ -96,4 +100,23 @@ test('search encodes the exact trimmed term and cursor, rejecting invalid reques
   }
   expect((await fetch('/api/search?q=ab', { method: 'POST' })).status).toBe(405)
   expect(calls).toHaveLength(count)
+})
+
+test('only same-origin bodyless like and unlike requests reach the upstream post route', async () => {
+  const path = '/posts/00000000-0000-4000-8000-000000000001/like'
+  const url = '/api' + path
+  const headers = { origin: base }
+  const before = calls.length
+  expect((await fetch(url, { method: 'POST' })).status).toBe(403)
+  expect((await fetch(url, { method: 'DELETE', headers: { origin: 'https://other.example' } })).status).toBe(403)
+  expect((await fetch(url, { method: 'POST', headers, body: '{}' })).status).toBe(400)
+  expect((await fetch(url + '?x=y', { method: 'POST', headers })).status).toBe(400)
+  expect((await fetch(url)).status).toBe(405)
+  expect((await fetch('/api/posts/bad/like', { method: 'POST', headers })).status).toBe(404)
+  expect(calls).toHaveLength(before)
+  for (const method of ['POST', 'DELETE']) {
+    const response = await fetch(url, { method, headers })
+    expect(await response.json()).toEqual({ method })
+    expect(calls.at(-1)).toBe('/functions/v1' + path)
+  }
 })

@@ -12,12 +12,23 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
       res.status(status).json({ error: { code, message } })
     }
     const [path, query] = req.url.split(/\?(.*)/s)
-    if (path !== '/profile' && path !== '/feed' && path !== '/search') {
+    const like = /^\/posts\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/like$/i.test(path)
+    if (!like && path !== '/profile' && path !== '/feed' && path !== '/search') {
       return fail(404, 'not_found', 'Unknown API route.')
     }
-    if (req.method !== 'GET') {
-      res.set('Allow', 'GET')
-      return fail(405, 'method_not_allowed', 'Only GET is supported.')
+    const methods = like ? ['POST', 'DELETE'] : ['GET']
+    if (!methods.includes(req.method)) {
+      res.set('Allow', methods.join(', '))
+      return fail(405, 'method_not_allowed', 'Unsupported request method.')
+    }
+    if (like) {
+      const expected = env.CHIRPY_WEB_ORIGIN || req.protocol + '://' + req.headers.host
+      if (req.headers.origin !== expected || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
+        return fail(403, 'forbidden', 'A same-origin request is required.')
+      }
+      if (query || req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0) {
+        return fail(400, 'invalid_request', 'Likes do not accept parameters or a body.')
+      }
     }
     if (!origin || !key || !['https:', 'http:'].includes(origin.protocol)
         || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
@@ -40,6 +51,7 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
 
     try {
       const upstream = await fetch(url, {
+        method: req.method,
         headers: { 'X-Chirpy-API-Key': key },
         redirect: 'error',
         signal: AbortSignal.timeout(10000),

@@ -111,3 +111,23 @@ body:has(.detail[open]) { overflow: hidden; }
 .detail .post { border: 0; }
 .detail .post p { font-size: 1.25rem; }
 .detail .post > time { display: block; margin-top: 1rem; text-align: left; max-width: none; }
+
+.like {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: 0 .65rem;
+  margin-left: -.65rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+.like:hover { background: var(--highlight); }
+.like[aria-pressed="true"] { color: #d73261; }
+.like:disabled { opacity: .6; cursor: wait; }

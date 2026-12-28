@@ -65,3 +65,35 @@ test('refresh replaces the timeline with the latest posts', async () => {
   expect(await screen.findByText('Fresh crumbs')).toBeTruthy()
   expect(screen.queryByText('Found a bagel')).toBeNull()
 })
+
+test('a refresh started before confirmation cannot revert the count, but newer reads can', async () => {
+  let finish!: (response: Response) => void
+  const stale = new Promise<Response>(resolve => { finish = resolve })
+  mount(page())
+  const user = userEvent.setup()
+  await screen.findByText('1 like')
+  vi.mocked(fetch).mockReturnValueOnce(stale)
+    .mockResolvedValueOnce(Response.json({ postID: '1', isLiked: false, likeCount: 11 }))
+    .mockResolvedValueOnce(page([{ ...post, likeCount: 20 }]))
+  await user.click(screen.getByRole('button', { name: 'Refresh' }))
+  await user.click(screen.getByRole('button', { name: 'Unlike post' }))
+  expect(await screen.findByText('11 likes')).toBeTruthy()
+  finish(page())
+  const refresh = await screen.findByRole('button', { name: 'Refresh' })
+  expect(screen.getByText('11 likes')).toBeTruthy()
+  await user.click(refresh)
+  expect(await screen.findByText('20 likes')).toBeTruthy()
+})
+
+test('failed likes leave the original count and allow retry', async () => {
+  mount(page(), new Response(null, { status: 503 }),
+    Response.json({ postID: '1', isLiked: false, likeCount: 0 }))
+  const user = userEvent.setup()
+  const button = await screen.findByRole('button', { name: 'Unlike post' })
+  await user.click(button)
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(screen.getByText('1 like')).toBeTruthy()
+  await user.click(button)
+  expect(await screen.findByText('0 likes')).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})

@@ -1,3 +1,4 @@
+import { likeVersion, useConfirmedLikes } from './likes'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { ApiError, getFeed, searchPosts } from '../../api/client'
@@ -7,19 +8,29 @@ import styles from './Feed.module.css'
 type FeedProps = { profileId?: string; query?: never } | { query: string; profileId?: never }
 
 export function Feed({ profileId, query }: FeedProps) {
+  const likes = useConfirmedLikes()
   const feed = useInfiniteQuery({
     queryKey: query ? ['search', query] : profileId ? ['feed', 'profile', profileId] : ['feed', 'home'],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam, signal }) => query
-      ? searchPosts(query, { cursor: pageParam, signal })
-      : getFeed({ cursor: pageParam, profileId, signal }),
+    queryFn: async ({ pageParam, signal, client }) => {
+      const version = likeVersion(client)
+      const page = query
+        ? await searchPosts(query, { cursor: pageParam, signal })
+        : await getFeed({ cursor: pageParam, profileId, signal })
+      return { ...page, version }
+    },
     getNextPageParam: (last, _pages, _param, cursors) =>
       last.hasMore && last.nextCursor && !cursors.includes(last.nextCursor)
         ? last.nextCursor : undefined,
     retry: false,
     staleTime: 60_000,
   })
-  const posts = feed.data?.pages.flatMap(page => page.posts) ?? []
+  const posts = feed.data?.pages.flatMap(page => page.posts.map(post => {
+    const update = likes[post.id]
+    return update?.version > page.version
+      ? { ...post, isLiked: update.isLiked, likeCount: update.likeCount }
+      : post
+  })) ?? []
   const error = feed.error instanceof ApiError && feed.error.code === 'configuration_error'
     ? 'The web server needs a Chirpy API URL and key.'
     : query ? 'Couldn’t load search results.'

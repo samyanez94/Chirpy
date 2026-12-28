@@ -37,8 +37,8 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/api/' + path, { signal })
+async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal, method = 'GET'): Promise<T> {
+  const response = await fetch('/api/' + path, { signal, method })
   const data = await response.json().catch(() => null)
   const requestID = response.headers.get('x-request-id') ?? undefined
   if (!response.ok) {
@@ -54,7 +54,7 @@ async function get<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal):
 }
 
 export function getProfile(signal?: AbortSignal) {
-  return get('profile', profile, signal)
+  return request('profile', profile, signal)
 }
 
 type FeedOptions = { cursor?: string | null; profileId?: string; limit?: number; signal?: AbortSignal }
@@ -63,11 +63,22 @@ export function getFeed({ cursor, profileId, limit = 20, signal }: FeedOptions =
   const params = new URLSearchParams({ limit: String(limit) })
   if (cursor != null) params.set('cursor', cursor)
   if (profileId) params.set('profile_id', profileId)
-  return get('feed?' + params, feedPage, signal)
+  return request('feed?' + params, feedPage, signal)
 }
 
 export function searchPosts(query: string, { cursor, limit = 20, signal }: Omit<FeedOptions, 'profileId'> = {}) {
   const params = new URLSearchParams({ q: query.trim(), limit: String(limit) })
   if (cursor != null) params.set('cursor', cursor)
-  return get('search?' + params, feedPage, signal)
+  return request('search?' + params, feedPage, signal)
+}
+
+export type Post = FeedPage['posts'][number]
+
+export function setLike(postID: string, liked: boolean) {
+  const update = z.object({
+    postID: z.literal(postID),
+    isLiked: z.boolean(),
+    likeCount: z.number().int().nonnegative(),
+  })
+  return request('posts/' + encodeURIComponent(postID) + '/like', update, undefined, liked ? 'POST' : 'DELETE')
 }

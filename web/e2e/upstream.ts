@@ -1,5 +1,9 @@
 import { createServer } from 'node:http'
 
+function postId(number: number) {
+  return '00000000-0000-4000-8000-' + String(number).padStart(12, '0')
+}
+
 // Only used by Playwright. Never send real credentials to a test server.
 createServer((req, res) => {
   res.setHeader('Content-Type', 'application/json')
@@ -11,12 +15,16 @@ createServer((req, res) => {
   const author = { id: '1', displayName: 'Test Sparrow', username: 'testbird', avatarURL: null }
   if (req.url === '/functions/v1/profile') return res.end(JSON.stringify(author))
   const url = new URL(req.url!, 'http://localhost')
+  if (url.pathname === '/functions/v1/posts/' + postId(1) + '/like') {
+    const liked = req.method === 'POST'
+    return res.end(JSON.stringify({ postID: postId(1), isLiked: liked, likeCount: liked ? 37 : 35 }))
+  }
   if (url.pathname === '/functions/v1/search') {
     const term = url.searchParams.get('q')
     const next = url.searchParams.get('cursor') === 'result+2'
     const count = term === 'nothing' ? 0 : next ? 1 : 20
     const posts = Array.from({ length: count }, (_, index) => ({
-      id: String(next ? 21 : index + 1), author, text: term + ' result ' + (next ? 21 : index + 1),
+      id: postId(next ? 21 : index + 1), author, text: term + ' result ' + (next ? 21 : index + 1),
       createdAt: '2026-01-01T00:00:00Z', imageURL: null, isLiked: false, likeCount: 1,
     }))
     return res.end(JSON.stringify({ posts, hasMore: count === 20, nextCursor: count === 20 ? 'result+2' : null }))
@@ -26,7 +34,7 @@ createServer((req, res) => {
   const next = req.url === '/functions/v1/feed?limit=20&cursor=page%2B2' + filter
   if (!next && req.url !== '/functions/v1/feed?limit=20' + filter) return res.writeHead(404).end('{}')
   const posts = Array.from({ length: next ? 1 : 20 }, (_, index) => ({
-    id: String(next ? 21 : index + 1), author, text: (profile ? 'My ' : '') + (next ? 'Last crumb' : 'Crumb ' + (index + 1)),
+    id: postId(next ? 21 : index + 1), author, text: (profile ? 'My ' : '') + (next ? 'Last crumb' : 'Crumb ' + (index + 1)),
     createdAt: '2026-01-01T00:00:00Z', imageURL: null, isLiked: false, likeCount: 3,
   }))
   res.end(JSON.stringify({ posts, hasMore: !next, nextCursor: next ? null : 'page+2' }))
