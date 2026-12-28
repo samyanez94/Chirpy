@@ -5,7 +5,7 @@ for (const path of ['/', '/profile']) {
     await page.goto(path)
     const text = path === '/' ? 'Crumb 10' : 'My Crumb 10'
     const row = page.getByRole('article').filter({ hasText: text })
-    const opener = row.getByRole('button', { name: /Open post/ })
+    const opener = row.getByRole('button', { name: /View post/ })
     await row.evaluate(element => element.scrollIntoView({ block: 'center' }))
     const scrollY = await page.evaluate(() => window.scrollY)
     expect(scrollY).toBeGreaterThan(0)

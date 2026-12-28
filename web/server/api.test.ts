@@ -20,9 +20,10 @@ async function listen(server: Server) {
 const calls: string[] = []
 let base: string
 let unconfigured: string
+let upstreamOrigin: string
 const rawFetch = fetch
 beforeAll(async () => {
-  const upstream = await listen(createServer((req, res) => {
+  upstreamOrigin = await listen(createServer((req, res) => {
     calls.push(req.url!)
     if (req.headers['x-chirpy-api-key'] !== 'server-only' || req.headers.cookie) {
       res.writeHead(401).end('{}')
@@ -57,7 +58,7 @@ beforeAll(async () => {
     res.end(JSON.stringify({ posts: [], nextCursor: null, hasMore: false }))
   }))
   base = await listen(createServer(express().use('/api', api({
-    CHIRPY_API_KEY: 'server-only', CHIRPY_API_BASE_URL: upstream,
+    CHIRPY_API_KEY: 'server-only', CHIRPY_API_BASE_URL: upstreamOrigin,
   }))))
   unconfigured = await listen(createServer(express().use('/api', api({}))))
   vi.stubGlobal('fetch', (url: string | URL, init?: RequestInit) =>
@@ -168,4 +169,21 @@ test('deletion accepts only same-origin bodyless DELETE and preserves an empty 2
   expect(response.status).toBe(204)
   expect(response.headers.get('x-request-id')).toBe('delete-1')
   expect(await response.text()).toBe('')
+})
+
+test('read-only recovery mode blocks all writes before forwarding and keeps reads available', async () => {
+  const preview = await listen(createServer(express().use('/api', api({
+    CHIRPY_READ_ONLY: 'true',
+    CHIRPY_API_KEY: 'server-only',
+    CHIRPY_API_BASE_URL: upstreamOrigin,
+  }))))
+  const post = '/posts/00000000-0000-4000-8000-000000000001'
+  const before = calls.length
+  for (const [method, path] of [['POST', '/posts'], ['DELETE', post], ['POST', post + '/like'], ['DELETE', post + '/like']]) {
+    const res = await fetch(preview + '/api' + path, { method, headers: { origin: preview } })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ error: { code: 'read_only' } })
+  }
+  expect(calls).toHaveLength(before)
+  expect((await fetch(preview + '/api/feed')).status).toBe(200)
 })

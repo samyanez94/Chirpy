@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 const target = '**/api/posts/00000000-0000-4000-8000-000000000001'
 
 async function confirmDialog(page: Page) {
-  await page.getByRole('article').first().getByRole('button', { name: /Open post/ }).click()
+  await page.getByRole('article').first().getByRole('button', { name: /View post/ }).click()
   await page.getByRole('button', { name: 'Delete post' }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete this post?' })
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
@@ -16,7 +16,7 @@ test('only the current author can delete and cancelling sends no request', async
     if (request.method() === 'DELETE') writes.push(request.url())
   })
   await page.goto('/')
-  await page.getByRole('article').nth(1).getByRole('button', { name: /Open post/ }).click()
+  await page.getByRole('article').nth(1).getByRole('button', { name: /View post/ }).click()
   await expect(page.getByRole('dialog')).toContainText('@other')
   await expect(page.getByRole('button', { name: 'Delete post' })).toHaveCount(0)
   await page.keyboard.press('Escape')
@@ -104,8 +104,8 @@ test('leaving detail during deletion keeps that post locked until confirmation',
   await expect(dialog.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
   await page.goBack()
   const rows = page.getByRole('article')
-  await expect(rows.first().getByRole('button', { name: 'Like post' })).toBeDisabled()
-  await expect(rows.nth(1).getByRole('button', { name: 'Like post' })).toBeEnabled()
+  await expect(rows.first().getByRole('button', { name: /^Like post/ })).toBeDisabled()
+  await expect(rows.nth(1).getByRole('button', { name: /^Like post/ })).toBeEnabled()
   release()
   await expect(rows.first()).toContainText('Crumb 2')
   await expect(page).toHaveURL(/\/$/)

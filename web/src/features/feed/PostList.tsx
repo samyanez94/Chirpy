@@ -24,6 +24,7 @@ function PostRow({ post, now, onOpen }: { post: Post; now: number; onOpen?: () =
   const [brokenAvatar, setBrokenAvatar] = useState<string>()
   const [brokenImage, setBrokenImage] = useState<string>()
   const { author, imageURL, likeCount } = post
+  const countLabel = `${likeCount} ${likeCount === 1 ? 'like' : 'likes'}`
   const { avatarURL } = author
   const date = new Date(post.createdAt)
   return (
@@ -47,14 +48,14 @@ function PostRow({ post, now, onOpen }: { post: Post; now: number; onOpen?: () =
       )}
       <footer>
         <button className={styles.like} aria-pressed={post.isLiked}
-          aria-label={post.isLiked ? 'Unlike post' : 'Like post'}
+          aria-label={`${post.isLiked ? 'Unlike' : 'Like'} post, ${countLabel}`}
           disabled={like.pending} onClick={like.toggle}>
           <Heart size={18} aria-hidden fill={post.isLiked ? 'currentColor' : 'none'} />
-          <span>{likeCount} {likeCount === 1 ? 'like' : 'likes'}</span>
+          <span>{countLabel}</span>
         </button>
         {onOpen && (
           <button className={styles.open} aria-haspopup="dialog"
-            aria-label={`Open post by ${author.displayName}: ${post.text}`} onClick={event => {
+            aria-label={`View post by ${author.displayName}: ${post.text}`} onClick={event => {
               event.currentTarget.focus({ preventScroll: true })
               onOpen()
             }}>

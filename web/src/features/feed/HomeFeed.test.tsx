@@ -76,7 +76,7 @@ test('a refresh started before confirmation cannot revert the count, but newer r
     .mockResolvedValueOnce(Response.json({ postID: '1', isLiked: false, likeCount: 11 }))
     .mockResolvedValueOnce(page([{ ...post, likeCount: 20 }]))
   await user.click(screen.getByRole('button', { name: 'Refresh' }))
-  await user.click(screen.getByRole('button', { name: 'Unlike post' }))
+  await user.click(screen.getByRole('button', { name: /^Unlike post/ }))
   expect(await screen.findByText('11 likes')).toBeTruthy()
   finish(page())
   const refresh = await screen.findByRole('button', { name: 'Refresh' })
@@ -89,7 +89,7 @@ test('failed likes leave the original count and allow retry', async () => {
   mount(page(), new Response(null, { status: 503 }),
     Response.json({ postID: '1', isLiked: false, likeCount: 0 }))
   const user = userEvent.setup()
-  const button = await screen.findByRole('button', { name: 'Unlike post' })
+  const button = await screen.findByRole('button', { name: /^Unlike post/ })
   await user.click(button)
   expect(await screen.findByRole('alert')).toBeTruthy()
   expect(screen.getByText('1 like')).toBeTruthy()
