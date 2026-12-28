@@ -23,6 +23,7 @@ To run either app, you’ll need the Chirpy API key for the backend you’re usi
 
 - [Run on Android](https://github.com/samyanez94/Chirpy/wiki/Development#run-android)
 - [Run on iOS](https://github.com/samyanez94/Chirpy/wiki/Development#run-ios)
+- [Run the web preview (no API key required)](web/README.md)
 
 For a closer look at the features, how the clients handle feed updates, or how to run your own backend, visit the [Chirpy Wiki](https://github.com/samyanez94/Chirpy/wiki).
 
