@@ -56,8 +56,4 @@ Use a fresh checkout with a unique Supabase project ID, unused ports and no link
 
 ## Screenshots
 
-Desktop Home and narrow dark-mode Profile from the production build against seeded local data.
-
 ![Desktop Home showing the shared profile and timeline](Images/web-feed.png)
-
-<img src="Images/web-profile.png" alt="Dark mode Profile with Pip Sparrow and bottom navigation" width="390" />
