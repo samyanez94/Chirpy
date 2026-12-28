@@ -28,6 +28,15 @@ beforeAll(async () => {
       res.writeHead(401).end('{}')
       return
     }
+    if (req.url === '/functions/v1/posts') {
+      let data = ''
+      req.setEncoding('utf8')
+      req.on('data', part => { data += part })
+      req.on('end', () => res.writeHead(201).end(JSON.stringify({
+        method: req.method, type: req.headers['content-type'], data,
+      })))
+      return
+    }
     if (req.url?.endsWith('/like')) {
       res.end(JSON.stringify({ method: req.method }))
       return
@@ -81,7 +90,7 @@ test('does not follow redirects with the key', async () => {
 
 test('rejects unsupported operations and missing configuration before forwarding', async () => {
   const count = calls.length
-  expect((await fetch('/api/posts')).status).toBe(404)
+  expect((await fetch('/api/posts')).status).toBe(405)
   expect((await fetch('/api/feed?scenario=slow')).status).toBe(400)
   expect((await fetch('/api/feed', { method: 'POST' })).status).toBe(405)
   expect((await fetch('/api/profile', { method: 'DELETE' })).status).toBe(405)
@@ -118,5 +127,25 @@ test('only same-origin bodyless like and unlike requests reach the upstream post
     const response = await fetch(url, { method, headers })
     expect(await response.json()).toEqual({ method })
     expect(calls.at(-1)).toBe('/functions/v1' + path)
+  }
+})
+
+test('publishing forwards only valid trimmed JSON from the same origin', async () => {
+  const send = (body: string, origin = base, type = 'application/json') =>
+    fetch('/api/posts', { method: 'POST', body, headers: { origin, 'Content-Type': type } })
+  const count = calls.length
+  expect((await send('{}', 'https://other.example')).status).toBe(403)
+  expect((await send('{}', base, 'text/plain')).status).toBe(415)
+  expect((await send('{')).status).toBe(400)
+  for (const payload of [{ text: '  ' }, { text: 'x\0' }, { text: 1 }, { text: 'x', id: '1' }, { text: '🐦'.repeat(301) }]) {
+    expect((await send(JSON.stringify(payload))).status).toBe(400)
+  }
+  expect(calls).toHaveLength(count)
+  for (const text of ['🐦', '🐦'.repeat(300)]) {
+    const response = await send(JSON.stringify({ text: '  ' + text + '\n' }))
+    expect(response.status).toBe(201)
+    expect(await response.json()).toEqual({
+      method: 'POST', type: 'application/json', data: JSON.stringify({ text }),
+    })
   }
 })

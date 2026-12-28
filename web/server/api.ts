@@ -1,5 +1,8 @@
 import { searchError } from '../shared/search.ts'
-import type { RequestHandler } from 'express'
+import express, { type RequestHandler } from 'express'
+import { validateDraft } from '../shared/draft.ts'
+
+const parseJson = express.json({ limit: '16kb', inflate: false })
 
 export function api(env: NodeJS.ProcessEnv): RequestHandler {
   const key = env.CHIRPY_API_KEY?.trim()
@@ -13,26 +16,42 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
     }
     const [path, query] = req.url.split(/\?(.*)/s)
     const like = /^\/posts\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/like$/i.test(path)
-    if (!like && path !== '/profile' && path !== '/feed' && path !== '/search') {
+    const create = path === '/posts'
+    if (!like && !create && path !== '/profile' && path !== '/feed' && path !== '/search') {
       return fail(404, 'not_found', 'Unknown API route.')
     }
-    const methods = like ? ['POST', 'DELETE'] : ['GET']
+    const methods = like ? ['POST', 'DELETE'] : create ? ['POST'] : ['GET']
     if (!methods.includes(req.method)) {
       res.set('Allow', methods.join(', '))
       return fail(405, 'method_not_allowed', 'Unsupported request method.')
     }
-    if (like) {
+    if (like || create) {
       const expected = env.CHIRPY_WEB_ORIGIN || req.protocol + '://' + req.headers.host
       if (req.headers.origin !== expected || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
         return fail(403, 'forbidden', 'A same-origin request is required.')
       }
-      if (query || req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0) {
+      if (query) return fail(400, 'invalid_request', 'Writes do not accept query parameters.')
+      if (like && (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0)) {
         return fail(400, 'invalid_request', 'Likes do not accept parameters or a body.')
       }
     }
     if (!origin || !key || !['https:', 'http:'].includes(origin.protocol)
         || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
       return fail(503, 'configuration_error', 'Configure CHIRPY_API_BASE_URL and CHIRPY_API_KEY on the server.')
+    }
+    const headers: Record<string, string> = { 'X-Chirpy-API-Key': key }
+    let body: string | undefined
+    if (create) {
+      if (!req.is('application/json')) return fail(415, 'invalid_request', 'Expected JSON.')
+      const parsed = await new Promise<boolean>(resolve => parseJson(req, res, error => resolve(!error)))
+      const payload = req.body
+      if (!parsed || typeof payload?.text !== 'string' || Object.keys(payload).length !== 1) {
+        return fail(400, 'invalid_request', 'Send only a text string.')
+      }
+      const draft = validateDraft(payload.text)
+      if (!draft.valid) return fail(400, 'invalid_request', draft.error ?? 'Enter some text.')
+      headers['Content-Type'] = 'application/json'
+      body = JSON.stringify({ text: draft.text })
     }
     const url = new URL('/functions/v1' + path, origin)
     const params = new URLSearchParams(query)
@@ -52,7 +71,8 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
     try {
       const upstream = await fetch(url, {
         method: req.method,
-        headers: { 'X-Chirpy-API-Key': key },
+        headers,
+        body,
         redirect: 'error',
         signal: AbortSignal.timeout(10000),
       })
