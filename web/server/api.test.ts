@@ -23,51 +23,77 @@ let unconfigured: string
 let upstreamOrigin: string
 const rawFetch = fetch
 beforeAll(async () => {
-  upstreamOrigin = await listen(createServer((req, res) => {
-    calls.push(req.url!)
-    if (req.headers['x-chirpy-api-key'] !== 'server-only' || req.headers.cookie) {
-      res.writeHead(401).end('{}')
-      return
-    }
-    if (req.url === '/functions/v1/posts/00000000-0000-4000-8000-000000000001' && req.method === 'DELETE') {
-      res.writeHead(204, { 'x-request-id': 'delete-1' }).end()
-      return
-    }
-    if (req.url === '/functions/v1/posts') {
-      let data = ''
-      req.setEncoding('utf8')
-      req.on('data', part => { data += part })
-      req.on('end', () => res.writeHead(201).end(JSON.stringify({
-        method: req.method, type: req.headers['content-type'], data,
-      })))
-      return
-    }
-    if (req.url?.endsWith('/like')) {
-      res.end(JSON.stringify({ method: req.method }))
-      return
-    }
-    if (req.url === '/functions/v1/profile') {
-      res.setHeader('x-request-id', 'trace-1')
-      res.writeHead(503).end(JSON.stringify({ error: { code: 'unavailable', message: 'Try later' } }))
-      return
-    }
-    if (req.url?.includes('cursor=redirect')) {
-      res.writeHead(302, { location: '/unexpected' }).end()
-      return
-    }
-    res.end(JSON.stringify({ posts: [], nextCursor: null, hasMore: false }))
-  }))
-  base = await listen(createServer(express().use('/api', api({
-    CHIRPY_API_KEY: 'server-only', CHIRPY_API_BASE_URL: upstreamOrigin,
-  }))))
+  upstreamOrigin = await listen(
+    createServer((req, res) => {
+      calls.push(req.url!)
+      if (req.headers['x-chirpy-api-key'] !== 'server-only' || req.headers.cookie) {
+        res.writeHead(401).end('{}')
+        return
+      }
+      if (
+        req.url === '/functions/v1/posts/00000000-0000-4000-8000-000000000001' &&
+        req.method === 'DELETE'
+      ) {
+        res.writeHead(204, { 'x-request-id': 'delete-1' }).end()
+        return
+      }
+      if (req.url === '/functions/v1/posts') {
+        let data = ''
+        req.setEncoding('utf8')
+        req.on('data', (part) => {
+          data += part
+        })
+        req.on('end', () =>
+          res.writeHead(201).end(
+            JSON.stringify({
+              method: req.method,
+              type: req.headers['content-type'],
+              data,
+            }),
+          ),
+        )
+        return
+      }
+      if (req.url?.endsWith('/like')) {
+        res.end(JSON.stringify({ method: req.method }))
+        return
+      }
+      if (req.url === '/functions/v1/profile') {
+        res.setHeader('x-request-id', 'trace-1')
+        res
+          .writeHead(503)
+          .end(JSON.stringify({ error: { code: 'unavailable', message: 'Try later' } }))
+        return
+      }
+      if (req.url?.includes('cursor=redirect')) {
+        res.writeHead(302, { location: '/unexpected' }).end()
+        return
+      }
+      res.end(JSON.stringify({ posts: [], nextCursor: null, hasMore: false }))
+    }),
+  )
+  base = await listen(
+    createServer(
+      express().use(
+        '/api',
+        api({
+          CHIRPY_API_KEY: 'server-only',
+          CHIRPY_API_BASE_URL: upstreamOrigin,
+        }),
+      ),
+    ),
+  )
   unconfigured = await listen(createServer(express().use('/api', api({}))))
   vi.stubGlobal('fetch', (url: string | URL, init?: RequestInit) =>
-    rawFetch(new URL(url, base), init))
+    rawFetch(new URL(url, base), init),
+  )
 })
 
 afterAll(async () => {
   vi.unstubAllGlobals()
-  await Promise.all(servers.map(server => new Promise<void>(resolve => server.close(() => resolve()))))
+  await Promise.all(
+    servers.map((server) => new Promise<void>((resolve) => server.close(() => resolve()))),
+  )
 })
 
 test('feed parameters round trip through the typed client and adapter', async () => {
@@ -77,14 +103,19 @@ test('feed parameters round trip through the typed client and adapter', async ()
 })
 
 test('only the server supplies credentials', async () => {
-  const response = await fetch('/api/feed', { headers: { cookie: 'private=1', 'x-chirpy-api-key': 'browser' } })
+  const response = await fetch('/api/feed', {
+    headers: { cookie: 'private=1', 'x-chirpy-api-key': 'browser' },
+  })
   expect(response.status).toBe(200)
   expect(await response.text()).not.toContain('server-only')
 })
 
 test('retains the upstream error and correlation ID', async () => {
   await expect(getProfile()).rejects.toMatchObject({
-    status: 503, code: 'unavailable', message: 'Try later', requestID: 'trace-1',
+    status: 503,
+    code: 'unavailable',
+    message: 'Try later',
+    requestID: 'trace-1',
   })
 })
 
@@ -122,7 +153,9 @@ test('only same-origin bodyless like and unlike requests reach the upstream post
   const headers = { origin: base }
   const before = calls.length
   expect((await fetch(url, { method: 'POST' })).status).toBe(403)
-  expect((await fetch(url, { method: 'DELETE', headers: { origin: 'https://other.example' } })).status).toBe(403)
+  expect(
+    (await fetch(url, { method: 'DELETE', headers: { origin: 'https://other.example' } })).status,
+  ).toBe(403)
   expect((await fetch(url, { method: 'POST', headers, body: '{}' })).status).toBe(400)
   expect((await fetch(url + '?x=y', { method: 'POST', headers })).status).toBe(400)
   expect((await fetch(url)).status).toBe(405)
@@ -142,7 +175,13 @@ test('publishing forwards only valid trimmed JSON from the same origin', async (
   expect((await send('{}', 'https://other.example')).status).toBe(403)
   expect((await send('{}', base, 'text/plain')).status).toBe(415)
   expect((await send('{')).status).toBe(400)
-  for (const payload of [{ text: '  ' }, { text: 'x\0' }, { text: 1 }, { text: 'x', id: '1' }, { text: '🐦'.repeat(301) }]) {
+  for (const payload of [
+    { text: '  ' },
+    { text: 'x\0' },
+    { text: 1 },
+    { text: 'x', id: '1' },
+    { text: '🐦'.repeat(301) },
+  ]) {
     expect((await send(JSON.stringify(payload))).status).toBe(400)
   }
   expect(calls).toHaveLength(count)
@@ -150,7 +189,9 @@ test('publishing forwards only valid trimmed JSON from the same origin', async (
     const response = await send(JSON.stringify({ text: '  ' + text + '\n' }))
     expect(response.status).toBe(201)
     expect(await response.json()).toEqual({
-      method: 'POST', type: 'application/json', data: JSON.stringify({ text }),
+      method: 'POST',
+      type: 'application/json',
+      data: JSON.stringify({ text }),
     })
   }
 })
@@ -159,7 +200,9 @@ test('deletion accepts only same-origin bodyless DELETE and preserves an empty 2
   const path = '/api/posts/00000000-0000-4000-8000-000000000001'
   const options = { method: 'DELETE', headers: { origin: base } }
   const before = calls.length
-  expect((await fetch(path, { method: 'DELETE', headers: { origin: 'https://other.example' } })).status).toBe(403)
+  expect(
+    (await fetch(path, { method: 'DELETE', headers: { origin: 'https://other.example' } })).status,
+  ).toBe(403)
   expect((await fetch(path, { ...options, body: '{}' })).status).toBe(400)
   expect((await fetch(path + '?id=1', options)).status).toBe(400)
   expect((await fetch(path, { ...options, method: 'POST' })).status).toBe(405)
@@ -172,14 +215,26 @@ test('deletion accepts only same-origin bodyless DELETE and preserves an empty 2
 })
 
 test('read-only recovery mode blocks all writes before forwarding and keeps reads available', async () => {
-  const preview = await listen(createServer(express().use('/api', api({
-    CHIRPY_READ_ONLY: 'true',
-    CHIRPY_API_KEY: 'server-only',
-    CHIRPY_API_BASE_URL: upstreamOrigin,
-  }))))
+  const preview = await listen(
+    createServer(
+      express().use(
+        '/api',
+        api({
+          CHIRPY_READ_ONLY: 'true',
+          CHIRPY_API_KEY: 'server-only',
+          CHIRPY_API_BASE_URL: upstreamOrigin,
+        }),
+      ),
+    ),
+  )
   const post = '/posts/00000000-0000-4000-8000-000000000001'
   const before = calls.length
-  for (const [method, path] of [['POST', '/posts'], ['DELETE', post], ['POST', post + '/like'], ['DELETE', post + '/like']]) {
+  for (const [method, path] of [
+    ['POST', '/posts'],
+    ['DELETE', post],
+    ['POST', post + '/like'],
+    ['DELETE', post + '/like'],
+  ]) {
     const res = await fetch(preview + '/api' + path, { method, headers: { origin: preview } })
     expect(res.status).toBe(403)
     expect(await res.json()).toMatchObject({ error: { code: 'read_only' } })

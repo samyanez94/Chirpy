@@ -3,8 +3,10 @@ import { expect, test } from '@playwright/test'
 test('likes coordinate across detail, Home, Profile and Search', async ({ page }) => {
   const writes: string[] = []
   let release!: () => void
-  const gate = new Promise<void>(resolve => { release = resolve })
-  await page.route('**/api/posts/*/like', async route => {
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/posts/*/like', async (route) => {
     writes.push(route.request().method())
     await gate
     await route.continue()
@@ -26,7 +28,7 @@ test('likes coordinate across detail, Home, Profile and Search', async ({ page }
   const like = dialog.getByRole('button', { name: /^Like post/ })
   await expect(like).toBeDisabled()
   await expect(dialog.getByRole('button', { name: 'Delete post' })).toBeDisabled()
-  await like.evaluate(button => (button as HTMLButtonElement).click())
+  await like.evaluate((button) => (button as HTMLButtonElement).click())
   release()
   await expect(dialog).toContainText('37 likes')
   await expect(dialog.getByRole('button', { name: 'Delete post' })).toBeEnabled()

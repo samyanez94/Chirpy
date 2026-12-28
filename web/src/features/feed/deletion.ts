@@ -1,4 +1,9 @@
-import { useMutation, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { deletePost, type FeedPage } from '../../api/client'
 
 const removedKey = ['deletedPostIds']
@@ -7,7 +12,7 @@ const removedKey = ['deletedPostIds']
 export function withoutDeleted(client: QueryClient, page: FeedPage) {
   const removed = client.getQueryData<Set<string>>(removedKey)
   if (!removed) return page
-  const posts = page.posts.filter(post => !removed.has(post.id))
+  const posts = page.posts.filter((post) => !removed.has(post.id))
   return posts.length === page.posts.length ? page : { ...page, posts }
 }
 
@@ -20,13 +25,17 @@ export function useDeletePost(postId: string, close: () => void) {
     retry: false,
     onSuccess: () => {
       client.setQueryDefaults(removedKey, { gcTime: Infinity })
-      client.setQueryData<Set<string>>(removedKey, ids => new Set(ids).add(postId))
-      client.setQueriesData<InfiniteData<FeedPage>>({
-        predicate: ({ queryKey }) => queryKey[0] === 'feed' || queryKey[0] === 'search',
-      }, data => {
-        if (!data || !data.pages.some(page => page.posts.some(post => post.id === postId))) return
-        return { ...data, pages: data.pages.map(page => withoutDeleted(client, page)) }
-      })
+      client.setQueryData<Set<string>>(removedKey, (ids) => new Set(ids).add(postId))
+      client.setQueriesData<InfiniteData<FeedPage>>(
+        {
+          predicate: ({ queryKey }) => queryKey[0] === 'feed' || queryKey[0] === 'search',
+        },
+        (data) => {
+          if (!data || !data.pages.some((page) => page.posts.some((post) => post.id === postId)))
+            return
+          return { ...data, pages: data.pages.map((page) => withoutDeleted(client, page)) }
+        },
+      )
     },
   })
 

@@ -33,9 +33,15 @@ export function SearchPage() {
       <h1>Search</h1>
       <div role="search" className={styles.field}>
         <Search aria-hidden />
-        <input type="search" aria-label="Search posts" placeholder="Search posts"
-          value={draft} onChange={event => setDraft(event.target.value)}
-          aria-invalid={!!term && !!error} aria-describedby={error ? 'search-help' : undefined} />
+        <input
+          type="search"
+          aria-label="Search posts"
+          placeholder="Search posts"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          aria-invalid={!!term && !!error}
+          aria-describedby={error ? 'search-help' : undefined}
+        />
       </div>
       {!term ? (
         <section className={styles.intro}>
@@ -43,8 +49,14 @@ export function SearchPage() {
           <p id="search-help">Search the flock’s posts. Try “bagel” or “nest”.</p>
         </section>
       ) : error ? (
-        <p role="status" id="search-help">{error}</p>
-      ) : pending ? <p role="status">Searching…</p> : <Feed query={term} />}
+        <p role="status" id="search-help">
+          {error}
+        </p>
+      ) : pending ? (
+        <p role="status">Searching…</p>
+      ) : (
+        <Feed query={term} />
+      )}
     </>
   )
 }

@@ -39,18 +39,32 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, schema: z.ZodType<T>, options: RequestInit = {}, expectedStatus = 200): Promise<T> {
+async function request<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  options: RequestInit = {},
+  expectedStatus = 200,
+): Promise<T> {
   const response = await fetch('/api/' + path, options)
   const data = response.status === 204 ? null : await response.json().catch(() => null)
   const requestID = response.headers.get('x-request-id') ?? undefined
   if (!response.ok) {
     const error = data?.error
-    throw new ApiError(response.status, error?.code ?? 'request_failed',
-      error?.message ?? 'Request failed.', error?.requestID ?? requestID)
+    throw new ApiError(
+      response.status,
+      error?.code ?? 'request_failed',
+      error?.message ?? 'Request failed.',
+      error?.requestID ?? requestID,
+    )
   }
   const result = schema.safeParse(data)
   if (response.status !== expectedStatus || !result.success) {
-    throw new ApiError(response.status, 'invalid_response', 'Unexpected Chirpy response.', requestID)
+    throw new ApiError(
+      response.status,
+      'invalid_response',
+      'Unexpected Chirpy response.',
+      requestID,
+    )
   }
   return result.data
 }
@@ -59,7 +73,12 @@ export function getProfile(signal?: AbortSignal) {
   return request('profile', profile, { signal })
 }
 
-type FeedOptions = { cursor?: string | null; profileId?: string; limit?: number; signal?: AbortSignal }
+type FeedOptions = {
+  cursor?: string | null
+  profileId?: string
+  limit?: number
+  signal?: AbortSignal
+}
 
 export function getFeed({ cursor, profileId, limit = 20, signal }: FeedOptions = {}) {
   const params = new URLSearchParams({ limit: String(limit) })
@@ -68,7 +87,10 @@ export function getFeed({ cursor, profileId, limit = 20, signal }: FeedOptions =
   return request('feed?' + params, feedPage, { signal })
 }
 
-export function searchPosts(query: string, { cursor, limit = 20, signal }: Omit<FeedOptions, 'profileId'> = {}) {
+export function searchPosts(
+  query: string,
+  { cursor, limit = 20, signal }: Omit<FeedOptions, 'profileId'> = {},
+) {
   const params = new URLSearchParams({ q: query.trim(), limit: String(limit) })
   if (cursor != null) params.set('cursor', cursor)
   return request('search?' + params, feedPage, { signal })
@@ -82,15 +104,22 @@ export function setLike(postID: string, liked: boolean) {
     isLiked: z.boolean(),
     likeCount: z.number().int().nonnegative(),
   })
-  return request('posts/' + encodeURIComponent(postID) + '/like', update, { method: liked ? 'POST' : 'DELETE' })
+  return request('posts/' + encodeURIComponent(postID) + '/like', update, {
+    method: liked ? 'POST' : 'DELETE',
+  })
 }
 
 export function createPost(text: string) {
-  return request('posts', post, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
-  }, 201)
+  return request(
+    'posts',
+    post,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    },
+    201,
+  )
 }
 
 export async function deletePost(postID: string) {

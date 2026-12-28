@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react'
-import { useMutation, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { X } from 'lucide-react'
 import { ApiError, createPost, type FeedPage, type Post, type Profile } from '../../api/client'
@@ -12,7 +17,7 @@ async function publishToFeeds(client: QueryClient, post: Post) {
   // An older refresh must not overwrite the confirmed post.
   await client.cancelQueries({ queryKey: home })
   const hadFeed = !!client.getQueryData(home)
-  client.setQueryData<InfiniteData<FeedPage & { version: number }>>(home, current => {
+  client.setQueryData<InfiniteData<FeedPage & { version: number }>>(home, (current) => {
     if (!current) {
       return {
         pages: [{ posts: [post], version: likeVersion(client), hasMore: false, nextCursor: null }],
@@ -22,7 +27,7 @@ async function publishToFeeds(client: QueryClient, post: Post) {
     return {
       ...current,
       pages: current.pages.map((page, index) => {
-        const posts = page.posts.filter(item => item.id !== post.id)
+        const posts = page.posts.filter((item) => item.id !== post.id)
         if (index === 0) posts.unshift(post)
         return { ...page, posts }
       }),
@@ -45,7 +50,7 @@ export function Composer({ profile }: { profile: Profile }) {
     mutationFn: createPost,
     networkMode: 'always',
     retry: false,
-    onSuccess: async post => {
+    onSuccess: async (post) => {
       await publishToFeeds(client, post)
       setDraft('')
       dialog.current?.close()
@@ -54,40 +59,76 @@ export function Composer({ profile }: { profile: Profile }) {
     },
   })
   const busy = mutation.isPending
-  const failure = mutation.error instanceof ApiError && mutation.error.status === 429
-    ? 'The shared profile reached its posting limit. Try again later.'
-    : 'Couldn’t confirm your post. Check Home before trying again.'
+  const failure =
+    mutation.error instanceof ApiError && mutation.error.status === 429
+      ? 'The shared profile reached its posting limit. Try again later.'
+      : 'Couldn’t confirm your post. Check Home before trying again.'
 
   return (
     <>
-      <button className={styles.compose} aria-haspopup="dialog" onClick={() => {
-        dialog.current?.showModal()
-        input.current?.focus()
-      }}>
+      <button
+        className={styles.compose}
+        aria-haspopup="dialog"
+        onClick={() => {
+          dialog.current?.showModal()
+          input.current?.focus()
+        }}
+      >
         Post
       </button>
-      <dialog ref={dialog} className={styles.dialog} aria-labelledby="compose-title"
-        onCancel={event => { if (busy) event.preventDefault() }}>
-        <form onSubmit={event => {
-          event.preventDefault()
-          if (valid && !busy && !client.isMutating({ mutationKey: ['createPost'] })) mutation.mutate(text)
-        }}>
+      <dialog
+        ref={dialog}
+        className={styles.dialog}
+        aria-labelledby="compose-title"
+        onCancel={(event) => {
+          if (busy) event.preventDefault()
+        }}
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (valid && !busy && !client.isMutating({ mutationKey: ['createPost'] }))
+              mutation.mutate(text)
+          }}
+        >
           <header>
             <h2 id="compose-title">New post</h2>
-            <button type="button" aria-label="Close composer" disabled={busy}
-              onClick={() => dialog.current?.close()}><X aria-hidden /></button>
+            <button
+              type="button"
+              aria-label="Close composer"
+              disabled={busy}
+              onClick={() => dialog.current?.close()}
+            >
+              <X aria-hidden />
+            </button>
           </header>
-          <p>Posting as <strong>{profile.displayName} (@{profile.username})</strong></p>
-          <textarea ref={input} rows={5} aria-label="Post text" aria-describedby="post-count post-limit"
-            placeholder="What’s happening in the flock?" readOnly={busy} value={draft}
-            onChange={event => {
+          <p>
+            Posting as{' '}
+            <strong>
+              {profile.displayName} (@{profile.username})
+            </strong>
+          </p>
+          <textarea
+            ref={input}
+            rows={5}
+            aria-label="Post text"
+            aria-describedby="post-count post-limit"
+            placeholder="What’s happening in the flock?"
+            readOnly={busy}
+            value={draft}
+            onChange={(event) => {
               setDraft(event.target.value)
               if (mutation.isError) mutation.reset()
-            }} />
-          <p id="post-limit">Everyone shares this profile and its limit of 5 posts per minute and 50 per day.</p>
+            }}
+          />
+          <p id="post-limit">
+            Everyone shares this profile and its limit of 5 posts per minute and 50 per day.
+          </p>
           {(error || mutation.isError) && <p role="alert">{error ?? failure}</p>}
           <footer>
-            <span id="post-count">{count}/{postLimit}</span>
+            <span id="post-count">
+              {count}/{postLimit}
+            </span>
             <button disabled={!valid || busy}>{busy ? 'Publishing…' : 'Publish'}</button>
           </footer>
         </form>

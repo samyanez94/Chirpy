@@ -25,6 +25,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^31.3.0",
+    "prettier": "3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
@@ -34,11 +35,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "npm start",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run e2e",
     "start": "node --env-file-if-exists=.env.local server/start.ts"
   }
 }

@@ -6,16 +6,29 @@ import { SearchPage } from './SearchPage'
 
 function results(text: string) {
   const author = { id: '1', username: 'pip', displayName: 'Pip', avatarURL: null }
-  const post = { id: '1', author, text, imageURL: null, createdAt: '2026-01-01T00:00:00Z', isLiked: false, likeCount: 0 }
+  const post = {
+    id: '1',
+    author,
+    text,
+    imageURL: null,
+    createdAt: '2026-01-01T00:00:00Z',
+    isLiked: false,
+    likeCount: 0,
+  }
   return Response.json({ posts: [post], hasMore: false, nextCursor: null })
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal('fetch', vi.fn(async () => results('New result')))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => results('New result')),
+  )
   render(
     <MemoryRouter initialEntries={['/search']}>
-      <QueryClientProvider client={new QueryClient()}><SearchPage /></QueryClientProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <SearchPage />
+      </QueryClientProvider>
     </MemoryRouter>,
   )
 })
@@ -31,7 +44,9 @@ function edit(value: string) {
 }
 
 async function advance(ms: number) {
-  await act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
 }
 
 test('only valid Unicode queries run 300 ms after the last edit', async () => {
@@ -46,7 +61,9 @@ test('only valid Unicode queries run 300 ms after the last edit', async () => {
   expect(fetch).not.toHaveBeenCalled()
   await advance(1)
   expect(fetch).toHaveBeenCalledTimes(1)
-  expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/api/search?q=' + encodeURIComponent('🐦🐦') + '&limit=20')
+  expect(vi.mocked(fetch).mock.calls[0][0]).toBe(
+    '/api/search?q=' + encodeURIComponent('🐦🐦') + '&limit=20',
+  )
   edit('🐦'.repeat(100))
   await advance(300)
   expect(fetch).toHaveBeenCalledTimes(2)
@@ -54,7 +71,9 @@ test('only valid Unicode queries run 300 ms after the last edit', async () => {
 
 test('an older response cannot replace a newer result even if it ignores cancellation', async () => {
   let finish!: (response: Response) => void
-  const old = new Promise<Response>(resolve => { finish = resolve })
+  const old = new Promise<Response>((resolve) => {
+    finish = resolve
+  })
   vi.mocked(fetch).mockReturnValueOnce(old)
   edit('bagel')
   await advance(300)

@@ -5,12 +5,18 @@ async function checkAccessibility(page: Page) {
   const report = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()
-  expect(report.violations.map(rule => ({
-    id: rule.id, help: rule.help, first: rule.nodes[0].failureSummary,
-  }))).toEqual([])
+  expect(
+    report.violations.map((rule) => ({
+      id: rule.id,
+      help: rule.help,
+      first: rule.nodes[0].failureSummary,
+    })),
+  ).toEqual([])
 }
 
-test('feed, composer and post detail pass automated accessibility checks', async ({ page }, info) => {
+test('feed, composer and post detail pass automated accessibility checks', async ({
+  page,
+}, info) => {
   await page.emulateMedia({ colorScheme: info.project.name.endsWith('-phone') ? 'dark' : 'light' })
   await page.goto('/')
   const open = page.getByRole('button', { name: 'Post', exact: true })
@@ -22,7 +28,10 @@ test('feed, composer and post detail pass automated accessibility checks', async
   await checkAccessibility(page)
   await page.keyboard.press('Escape')
   await expect(open).toBeFocused()
-  await page.getByRole('button', { name: /View post/ }).first().press('Enter')
+  await page
+    .getByRole('button', { name: /View post/ })
+    .first()
+    .press('Enter')
   await expect(page.getByRole('button', { name: 'Close post' })).toBeFocused()
   await checkAccessibility(page)
 })
@@ -39,6 +48,6 @@ test('narrow dark screens reflow at 320 CSS pixels with large text', async ({ pa
     await page.getByRole('button', { name: 'Post', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   }
 })
