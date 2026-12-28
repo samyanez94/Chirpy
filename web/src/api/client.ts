@@ -13,7 +13,7 @@ const feedPage = z.object({
     author: profile,
     text: z.string(),
     imageURL: z.string().nullable(),
-    createdAt: z.string(),
+    createdAt: z.iso.datetime({ offset: true }),
     isLiked: z.boolean(),
     likeCount: z.number().int(),
   })),
