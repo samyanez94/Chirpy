@@ -14,7 +14,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+    with:
+      platform: supabase
+
   validation:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run != 'false') }}
     name: Supabase validation
     runs-on: ubuntu-24.04
     timeout-minutes: 20
