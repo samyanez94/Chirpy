@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { Feather, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { ApiError, createPost, type FeedPage, type Post, type Profile } from '../../api/client'
 import { postLimit, validateDraft } from '../../../shared/draft'
 import { likeVersion } from '../feed/likes'
@@ -64,7 +64,7 @@ export function Composer({ profile }: { profile: Profile }) {
         dialog.current?.showModal()
         input.current?.focus()
       }}>
-        <Feather aria-hidden />Post
+        Post
       </button>
       <dialog ref={dialog} className={styles.dialog} aria-labelledby="compose-title"
         onCancel={event => { if (busy) event.preventDefault() }}>

@@ -3,8 +3,8 @@
   align-items: center;
   justify-content: center;
   gap: .6rem;
-  background: var(--accent);
-  color: var(--surface);
+  background: var(--accent-fill, var(--accent));
+  color: var(--on-accent);
   font: inherit;
   font-weight: 650;
   min-height: 44px;
@@ -34,7 +34,7 @@ body:has(.dialog[open]) { overflow: hidden; }
   align-items: center;
 }
 .dialog h2 { margin: 0; }
-.dialog header button { background: var(--highlight); color: var(--accent); padding: .65rem; }
+.dialog header button { background: var(--highlight); color: var(--accent-text); padding: .65rem; }
 .dialog p, .dialog span { color: var(--muted); font-size: .925rem; }
 .dialog textarea {
   box-sizing: border-box;
@@ -50,5 +50,5 @@ body:has(.dialog[open]) { overflow: hidden; }
 .dialog textarea:focus { outline: 2px solid var(--accent); }
 .dialog [role="alert"] { color: inherit; font-weight: 600; }
 @media (max-width: 44rem) {
-  .compose { flex: 1; flex-direction: column; padding: .4rem 0; font-size: .875rem; gap: .1rem; }
+  .compose { flex: 1; align-self: center; padding: .4rem 0; font-size: .875rem; }
 }

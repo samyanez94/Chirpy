@@ -16,7 +16,7 @@
   justify-content: center;
   gap: .5rem;
   background: var(--highlight);
-  color: var(--accent);
+  color: var(--accent-text);
   border: none;
   border-radius: 2rem;
   font: inherit;
@@ -46,7 +46,7 @@
   background: var(--highlight);
   object-fit: cover;
 }
-.post header > svg { box-sizing: border-box; padding: .6rem; color: var(--accent); }
+.post header > svg { box-sizing: border-box; padding: .6rem; color: var(--accent-text); }
 .post time, .post span, .post footer { color: var(--muted); font-size: .9rem; }
 .post time { margin-left: auto; text-align: right; flex-shrink: 0; max-width: 35%; }
 .post p { white-space: pre-wrap; line-height: 1.55; }
@@ -70,7 +70,7 @@ section + .heading { margin-top: 1.5rem; }
   margin-left: auto;
   padding: .4rem 0;
   cursor: pointer;
-  color: var(--accent);
+  color: var(--accent-text);
   background: transparent;
   border: none;
   font: inherit;
