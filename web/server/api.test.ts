@@ -1,0 +1,88 @@
+// @vitest-environment node
+import { createServer } from 'node:http'
+import type { Server } from 'node:http'
+import { once } from 'node:events'
+import express from 'express'
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
+import { api } from './api.ts'
+import { getFeed, getProfile } from '../src/api/client'
+
+const servers: Server[] = []
+async function listen(server: Server) {
+  servers.push(server)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Missing port')
+  return 'http://127.0.0.1:' + address.port
+}
+
+const calls: string[] = []
+let base: string
+let unconfigured: string
+const rawFetch = fetch
+beforeAll(async () => {
+  const upstream = await listen(createServer((req, res) => {
+    calls.push(req.url!)
+    if (req.headers['x-chirpy-api-key'] !== 'server-only' || req.headers.cookie) {
+      res.writeHead(401).end('{}')
+      return
+    }
+    if (req.url === '/functions/v1/profile') {
+      res.setHeader('x-request-id', 'trace-1')
+      res.writeHead(503).end(JSON.stringify({ error: { code: 'unavailable', message: 'Try later' } }))
+      return
+    }
+    if (req.url?.includes('cursor=redirect')) {
+      res.writeHead(302, { location: '/unexpected' }).end()
+      return
+    }
+    res.end(JSON.stringify({ posts: [], nextCursor: null, hasMore: false }))
+  }))
+  base = await listen(createServer(express().use('/api', api({
+    CHIRPY_API_KEY: 'server-only', CHIRPY_API_BASE_URL: upstream,
+  }))))
+  unconfigured = await listen(createServer(express().use('/api', api({}))))
+  vi.stubGlobal('fetch', (url: string | URL, init?: RequestInit) =>
+    rawFetch(new URL(url, base), init))
+})
+
+afterAll(async () => {
+  vi.unstubAllGlobals()
+  await Promise.all(servers.map(server => new Promise<void>(resolve => server.close(() => resolve()))))
+})
+
+test('feed parameters round trip through the typed client and adapter', async () => {
+  const page = await getFeed({ cursor: 'a+/=?& b', profileId: 'bird' })
+  expect(page).toEqual({ posts: [], nextCursor: null, hasMore: false })
+  expect(calls.at(-1)).toBe('/functions/v1/feed?limit=20&cursor=a%2B%2F%3D%3F%26+b&profile_id=bird')
+})
+
+test('only the server supplies credentials', async () => {
+  const response = await fetch('/api/feed', { headers: { cookie: 'private=1', 'x-chirpy-api-key': 'browser' } })
+  expect(response.status).toBe(200)
+  expect(await response.text()).not.toContain('server-only')
+})
+
+test('retains the upstream error and correlation ID', async () => {
+  await expect(getProfile()).rejects.toMatchObject({
+    status: 503, code: 'unavailable', message: 'Try later', requestID: 'trace-1',
+  })
+})
+
+test('does not follow redirects with the key', async () => {
+  await expect(getFeed({ cursor: 'redirect' })).rejects.toMatchObject({ status: 502 })
+  expect(calls).not.toContain('/unexpected')
+})
+
+test('rejects unsupported operations and missing configuration before forwarding', async () => {
+  const count = calls.length
+  expect((await fetch('/api/posts')).status).toBe(404)
+  expect((await fetch('/api/feed?scenario=slow')).status).toBe(400)
+  expect((await fetch('/api/feed', { method: 'POST' })).status).toBe(405)
+  expect((await fetch('/api/profile', { method: 'DELETE' })).status).toBe(405)
+  const response = await fetch(unconfigured + '/api/profile')
+  expect(response.status).toBe(503)
+  expect(await response.json()).toMatchObject({ error: { code: 'configuration_error' } })
+  expect(calls).toHaveLength(count)
+})

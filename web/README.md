@@ -1,18 +1,28 @@
 # Chirpy for the web
 
-This React and TypeScript preview includes Home, Search and Profile. It uses artwork from the repository’s `supabase/assets` directory. The pages are static and require no API key or running backend.
+This React and TypeScript preview includes Home, Search and Profile. It uses artwork from the repository’s `supabase/assets` directory. The shell loads the shared profile through a read-only server adapter. Home and Search still show previews.
 
 With Node.js 26 and npm, run from the repository root:
 
 ```sh
 cd web
 npm ci
-npm run dev
+cp .env.example .env.local
 ```
+
+Edit `web/.env.local` and run `npm run dev`. Set `CHIRPY_API_BASE_URL` to the Supabase project origin without a path and `CHIRPY_API_KEY` to the shared demo key. For local development use the [local backend instructions](https://github.com/samyanez94/Chirpy/wiki/Backend#run-the-backend-locally) and the same key as the function server. Use HTTPS for a hosted project. Never use a service-role key or a VITE-prefixed variable. Restart the server after changing configuration. Without configuration, Profile shows a setup error.
 
 Open the local URL Vite prints. Try `/`, `/search?q=bagel` and `/profile` at narrow and wide widths. Use Tab and Enter to navigate, then try Back and reload. A deployment must serve `index.html` for client routes.
 
+## Running the built app
+
+Run `npm run build` and then `npm start` from `web/`. The Express server defaults to `http://127.0.0.1:4173` (override with `HOST` and `PORT`). Provide the same two settings at runtime via environment variables or .env.local. Serve the app behind restricted access since anyone reaching the adapter can read the shared data.
+
+Both servers accept GET requests to `/api/profile` and `/api/feed`. To smoke-test locally, open Profile, then visit `/api/feed?limit=2` and check for two posts and a cursor. The feed UI comes in the next milestone.
+
 ## Validation
+
+Tests use a stub server and require no credentials.
 
 From `web/`, install Chromium once and run the complete suite:
 

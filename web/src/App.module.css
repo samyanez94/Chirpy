@@ -81,9 +81,23 @@
 .panel h2 { margin: 1.4rem 0 .25rem; letter-spacing: -.025em; }
 .panel span, .panel p { color: var(--muted); }
 .panel p { max-width: 24rem; margin: .6rem auto 0; }
-.panel a { margin-top: 1.25rem; background: var(--accent); color: var(--surface); }
+.panel button { border: none; font: inherit; cursor: pointer; padding: .75rem 1.15rem; border-radius: 2rem; }
+.panel button, .panel a { margin-top: 1.25rem; background: var(--accent); color: var(--surface); }
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+.identity img { width: 2.6rem; border-radius: 50%; }
 
 @media (max-width: 44rem) {
+  .identity { display: none; }
   .shell {
     display: flex;
     flex-direction: column;

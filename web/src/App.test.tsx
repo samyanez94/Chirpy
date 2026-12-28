@@ -1,10 +1,19 @@
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { App } from './App'
 
-afterEach(cleanup)
+const profile = { id: '1', displayName: 'Demo Sparrow', username: 'demo', avatarURL: null }
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(profile)))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 test('search query links select the Search tab', () => {
   render(<MemoryRouter initialEntries={['/search?q=bagel']}><App /></MemoryRouter>)
@@ -15,6 +24,15 @@ test('unknown routes offer a way home to the shared profile', async () => {
   const user = userEvent.setup()
   render(<MemoryRouter initialEntries={['/missing']}><App /></MemoryRouter>)
   await user.click(screen.getByRole('link', { name: 'Back to Home' }))
-  await user.click(screen.getByRole('link', { name: 'Meet Pip' }))
-  expect(screen.getByRole('heading', { name: 'Pip Sparrow' })).toBeTruthy()
+  await user.click(screen.getByRole('link', { name: 'View demo profile' }))
+  expect(await screen.findByRole('heading', { name: 'Demo Sparrow' })).toBeTruthy()
+})
+
+test('profile recovers after a configuration failure', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ error: { code: 'configuration_error' } }, { status: 503 }))
+  render(<MemoryRouter initialEntries={['/profile']}><App /></MemoryRouter>)
+  expect(screen.getByRole('status')).toBeTruthy()
+  expect((await screen.findByRole('alert')).textContent).toContain('API URL and key')
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('heading', { name: 'Demo Sparrow' })).toBeTruthy()
 })

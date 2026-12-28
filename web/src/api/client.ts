@@ -1,0 +1,67 @@
+import { z } from 'zod'
+
+const profile = z.object({
+  id: z.string(),
+  displayName: z.string(),
+  username: z.string(),
+  avatarURL: z.string().nullable(),
+})
+
+const feedPage = z.object({
+  posts: z.array(z.object({
+    id: z.string(),
+    author: profile,
+    text: z.string(),
+    imageURL: z.string().nullable(),
+    createdAt: z.string(),
+    isLiked: z.boolean(),
+    likeCount: z.number().int(),
+  })),
+  nextCursor: z.string().nullable(),
+  hasMore: z.boolean(),
+})
+
+export type Profile = z.infer<typeof profile>
+export type FeedPage = z.infer<typeof feedPage>
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly requestID?: string
+
+  constructor(status: number, code: string, message: string, requestID?: string) {
+    super(message)
+    this.status = status
+    this.code = code
+    this.requestID = requestID
+  }
+}
+
+async function get<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+  const response = await fetch('/api/' + path, { signal })
+  const data = await response.json().catch(() => null)
+  const requestID = response.headers.get('x-request-id') ?? undefined
+  if (!response.ok) {
+    const error = data?.error
+    throw new ApiError(response.status, error?.code ?? 'request_failed',
+      error?.message ?? 'Request failed.', error?.requestID ?? requestID)
+  }
+  const result = schema.safeParse(data)
+  if (!result.success) {
+    throw new ApiError(response.status, 'invalid_response', 'Unexpected Chirpy response.', requestID)
+  }
+  return result.data
+}
+
+export function getProfile(signal?: AbortSignal) {
+  return get('profile', profile, signal)
+}
+
+type FeedOptions = { cursor?: string | null; profileId?: string; limit?: number; signal?: AbortSignal }
+
+export function getFeed({ cursor, profileId, limit = 20, signal }: FeedOptions = {}) {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (cursor != null) params.set('cursor', cursor)
+  if (profileId) params.set('profile_id', profileId)
+  return get('feed?' + params, feedPage, signal)
+}

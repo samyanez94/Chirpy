@@ -26,3 +26,10 @@ test('keyboard navigation and browser history', async ({ page }, info) => {
   await page.goBack()
   await expect(page).toHaveTitle('Search · Chirpy')
 })
+
+test('the browser loads the shared profile without credentials', async ({ page }) => {
+  const request = page.waitForRequest('**/api/profile')
+  await page.goto('/profile')
+  await expect(page.getByRole('heading', { name: 'Test Sparrow' })).toBeVisible()
+  expect(await (await request).headerValue('x-chirpy-api-key')).toBeNull()
+})
