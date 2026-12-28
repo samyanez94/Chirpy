@@ -1,7 +1,7 @@
 import { Bird, House, Search, UserRound } from 'lucide-react'
 import { Link, NavLink, Route, Routes } from 'react-router'
 import { Feed } from './features/feed/Feed'
-import pigeon from '../../supabase/assets/posts/pigeon-bagel-v1.jpg'
+import { SearchPage } from './features/search/SearchPage'
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { ApiError, getProfile } from './api/client'
@@ -56,13 +56,7 @@ function Shell() {
       <main>
         <Routes>
           <Route path="/" element={<><title>Home · Chirpy</title><Feed /></>} />
-          <Route path="/search" element={
-            <Page name="Search">
-              <img src={pigeon} alt="A pigeon with a bagel" />
-              <h2>Looking for crumbs?</h2>
-              <p>Search is coming soon. You’ll be able to find posts from across the flock.</p>
-            </Page>
-          } />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/profile" element={
             <>
               <Page name="Profile">

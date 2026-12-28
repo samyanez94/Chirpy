@@ -1,3 +1,4 @@
+import { searchError } from '../shared/search.ts'
 import type { RequestHandler } from 'express'
 
 export function api(env: NodeJS.ProcessEnv): RequestHandler {
@@ -11,7 +12,7 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
       res.status(status).json({ error: { code, message } })
     }
     const [path, query] = req.url.split(/\?(.*)/s)
-    if (path !== '/profile' && path !== '/feed') {
+    if (path !== '/profile' && path !== '/feed' && path !== '/search') {
       return fail(404, 'not_found', 'Unknown API route.')
     }
     if (req.method !== 'GET') {
@@ -23,8 +24,15 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
       return fail(503, 'configuration_error', 'Configure CHIRPY_API_BASE_URL and CHIRPY_API_KEY on the server.')
     }
     const url = new URL('/functions/v1' + path, origin)
-    for (const [name, value] of new URLSearchParams(query)) {
-      if (path !== '/feed' || !['limit', 'cursor', 'profile_id'].includes(name)) {
+    const params = new URLSearchParams(query)
+    if (path === '/search') {
+      if (params.getAll('q').length !== 1 || searchError(params.get('q') ?? '')) {
+        return fail(400, 'invalid_request', 'Enter one search term of 2–100 characters.')
+      }
+    }
+    const allowed = path === '/search' ? ['q', 'limit', 'cursor'] : ['profile_id', 'limit', 'cursor']
+    for (const [name, value] of params) {
+      if (path === '/profile' || !allowed.includes(name)) {
         return fail(400, 'invalid_request', 'Unsupported query parameter.')
       }
       url.searchParams.append(name, value)

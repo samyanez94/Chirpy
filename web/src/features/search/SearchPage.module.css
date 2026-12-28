@@ -1,0 +1,32 @@
+.field {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2rem;
+  padding: .8rem 1.15rem;
+  margin-bottom: 1.5rem;
+}
+.field:focus-within { outline: 2px solid var(--accent); }
+.field input {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+}
+.field input::placeholder { color: var(--muted); }
+.intro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1rem;
+  border-radius: 1.5rem;
+  text-align: center;
+}
+.intro img { width: 100%; border-radius: 1rem; }
+.intro h2 { margin: 1rem 0 .25rem; }
+.intro p { color: var(--muted); margin-top: 0; }

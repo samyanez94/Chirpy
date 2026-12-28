@@ -80,6 +80,7 @@ function PostDetail({ post, now, close }: { post: Post; now: number; close: () =
 }
 
 type Props = {
+  emptyMessage: string
   posts: Post[]
   hasMore: boolean
   busy: boolean
@@ -89,7 +90,7 @@ type Props = {
   loadMore: () => void
 }
 
-export function PostList({ posts, hasMore, busy, loadingMore, failed, autoLoad, loadMore }: Props) {
+export function PostList({ emptyMessage, posts, hasMore, busy, loadingMore, failed, autoLoad, loadMore }: Props) {
   const location = useLocation()
   const navigate = useNavigate()
   const selected = posts.find(post => post.id === location.state?.postId)
@@ -118,7 +119,7 @@ export function PostList({ posts, hasMore, busy, loadingMore, failed, autoLoad, 
 
   return (
     <div className={styles.list}>
-      {!rows.length && !hasMore && <p role="status">No posts yet.</p>}
+      {!rows.length && !hasMore && <p role="status">{emptyMessage}</p>}
       {rows.map((post, index) => (
         <div key={post.id} ref={index === Math.max(0, rows.length - 5) ? trigger : undefined}>
           <PostRow post={post} now={now} onOpen={() => {
