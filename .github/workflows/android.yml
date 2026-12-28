@@ -14,7 +14,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+    with:
+      platform: android
+
   validation:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run != 'false') }}
     name: Android validation
     # JDK 17 runs SDK tools/analyzers; Gradle provisions JBR 25 from its daemon criteria.
     runs-on: ubuntu-24.04
@@ -46,6 +53,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
   ui-tests:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run != 'false') }}
     name: Android UI tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
