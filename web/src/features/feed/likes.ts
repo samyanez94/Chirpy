@@ -25,10 +25,11 @@ export function useConfirmedLikes() {
 
 export function useLike(post: Post) {
   const client = useQueryClient()
-  const mutationKey = ['like', post.id]
+  const mutationKey = ['post', post.id, 'like']
   const states = useMutationState({
-    filters: { mutationKey, exact: true },
-    select: mutation => mutation.state.status,
+    filters: { mutationKey: ['post', post.id] },
+    select: mutation => mutation.state.status === 'pending' || mutation.options.mutationKey?.[2] === 'like'
+      ? mutation.state.status : undefined,
   })
   const status = states.at(-1)
   const mutation = useMutation({
@@ -47,7 +48,7 @@ export function useLike(post: Post) {
     pending: status === 'pending',
     failed: status === 'error',
     toggle() {
-      if (!client.isMutating({ mutationKey, exact: true })) mutation.mutate(!post.isLiked)
+      if (!client.isMutating({ mutationKey: ['post', post.id] })) mutation.mutate(!post.isLiked)
     },
   }
 }

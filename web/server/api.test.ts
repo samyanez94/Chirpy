@@ -28,6 +28,10 @@ beforeAll(async () => {
       res.writeHead(401).end('{}')
       return
     }
+    if (req.url === '/functions/v1/posts/00000000-0000-4000-8000-000000000001' && req.method === 'DELETE') {
+      res.writeHead(204, { 'x-request-id': 'delete-1' }).end()
+      return
+    }
     if (req.url === '/functions/v1/posts') {
       let data = ''
       req.setEncoding('utf8')
@@ -148,4 +152,20 @@ test('publishing forwards only valid trimmed JSON from the same origin', async (
       method: 'POST', type: 'application/json', data: JSON.stringify({ text }),
     })
   }
+})
+
+test('deletion accepts only same-origin bodyless DELETE and preserves an empty 204', async () => {
+  const path = '/api/posts/00000000-0000-4000-8000-000000000001'
+  const options = { method: 'DELETE', headers: { origin: base } }
+  const before = calls.length
+  expect((await fetch(path, { method: 'DELETE', headers: { origin: 'https://other.example' } })).status).toBe(403)
+  expect((await fetch(path, { ...options, body: '{}' })).status).toBe(400)
+  expect((await fetch(path + '?id=1', options)).status).toBe(400)
+  expect((await fetch(path, { ...options, method: 'POST' })).status).toBe(405)
+  expect((await fetch('/api/posts/invalid', options)).status).toBe(404)
+  expect(calls).toHaveLength(before)
+  const response = await fetch(path, options)
+  expect(response.status).toBe(204)
+  expect(response.headers.get('x-request-id')).toBe('delete-1')
+  expect(await response.text()).toBe('')
 })

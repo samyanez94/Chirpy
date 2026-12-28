@@ -28,6 +28,9 @@ createServer((req, res) => {
     return
   }
   const url = new URL(req.url!, 'http://localhost')
+  if (url.pathname === '/functions/v1/posts/' + postId(1) && req.method === 'DELETE') {
+    return res.writeHead(204).end()
+  }
   if (url.pathname === '/functions/v1/posts/' + postId(1) + '/like') {
     const liked = req.method === 'POST'
     return res.end(JSON.stringify({ postID: postId(1), isLiked: liked, likeCount: liked ? 37 : 35 }))
@@ -47,7 +50,9 @@ createServer((req, res) => {
   const next = req.url === '/functions/v1/feed?limit=20&cursor=page%2B2' + filter
   if (!next && req.url !== '/functions/v1/feed?limit=20' + filter) return res.writeHead(404).end('{}')
   const posts = Array.from({ length: next ? 1 : 20 }, (_, index) => ({
-    id: postId(next ? 21 : index + 1), author, text: (profile ? 'My ' : '') + (next ? 'Last crumb' : 'Crumb ' + (index + 1)),
+    id: postId(next ? 21 : index + 1),
+    author: !profile && index === 1 ? { ...author, id: '2', username: 'other' } : author,
+    text: (profile ? 'My ' : '') + (next ? 'Last crumb' : 'Crumb ' + (index + 1)),
     createdAt: '2026-01-01T00:00:00Z', imageURL: null, isLiked: false, likeCount: 3,
   }))
   res.end(JSON.stringify({ posts, hasMore: !next, nextCursor: next ? null : 'page+2' }))

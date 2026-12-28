@@ -16,13 +16,15 @@ Open the local URL Vite prints. Try `/`, `/search?q=bagel` and `/profile` at nar
 
 ## Running the built app
 
-Run `npm run build` and then `npm start` from `web/`. The Express server defaults to `http://127.0.0.1:4173` (override with `HOST` and `PORT`). Provide the same two settings at runtime via environment variables or .env.local. Serve the app behind restricted access since anyone reaching the adapter can read posts, publish as Pip and change Pip’s likes. If TLS terminates at a reverse proxy, set `CHIRPY_WEB_ORIGIN` to the exact external origin including scheme and any non-default port, without a trailing slash.
+Run `npm run build` and then `npm start` from `web/`. The Express server defaults to `http://127.0.0.1:4173` (override with `HOST` and `PORT`). Provide the same two settings at runtime via environment variables or .env.local. Serve the app behind restricted access since anyone reaching the adapter can read posts, publish or delete Pip’s posts, and change Pip’s likes. If TLS terminates at a reverse proxy, set `CHIRPY_WEB_ORIGIN` to the exact external origin including scheme and any non-default port, without a trailing slash.
 
 Both servers accept GET requests to `/api/profile`, `/api/feed` and `/api/search`. To smoke-test locally, open Profile, then visit `/api/feed?limit=2` and check for two posts and a cursor. Search for `bagel` and open a result.
 
 To like or unlike a post as Pip, select the heart on a post or in its detail dialog. The count changes when the server confirms it. Both servers accept same-origin POST and DELETE requests to `/api/posts/{id}/like`. Use an isolated local backend for manual write tests.
 
 Choose **Post** from any tab to publish a text update. The composer counts 1–300 Unicode code points after trimming and keeps the draft in memory until you publish or reload. Publishing uses same-origin `POST /api/posts` and shares Pip’s quota across devices. After an ambiguous network failure, check Home before retrying to avoid duplicates.
+
+Open a post by the shared profile and choose **Delete post** to review the confirmation. Deleting permanently removes the post and its likes for everyone. The adapter accepts a same-origin, bodyless `DELETE /api/posts/{id}`. The backend enforces ownership. A successful deletion or `404 post_not_found` removes the post from Home, Profile and Search.
 
 ## Validation
 

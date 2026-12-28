@@ -41,7 +41,7 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, schema: z.ZodType<T>, options: RequestInit = {}, expectedStatus = 200): Promise<T> {
   const response = await fetch('/api/' + path, options)
-  const data = await response.json().catch(() => null)
+  const data = response.status === 204 ? null : await response.json().catch(() => null)
   const requestID = response.headers.get('x-request-id') ?? undefined
   if (!response.ok) {
     const error = data?.error
@@ -91,4 +91,13 @@ export function createPost(text: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
   }, 201)
+}
+
+export async function deletePost(postID: string) {
+  try {
+    await request('posts/' + encodeURIComponent(postID), z.null(), { method: 'DELETE' }, 204)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404 && error.code === 'post_not_found') return
+    throw error
+  }
 }
