@@ -29,7 +29,7 @@ Each client needs the Chirpy API key for its backend. The web server keeps that 
 
 - [Run on Android](https://github.com/samyanez94/Chirpy/wiki/Development#run-android)
 - [Run on iOS](https://github.com/samyanez94/Chirpy/wiki/Development#run-ios)
-- [Run the web preview](web/README.md) with Node.js 26 and npm
+- [Run the web preview](https://github.com/samyanez94/Chirpy/wiki/Web) with Node.js 26 and npm
 
 Hosting a preview? [Restrict access to the app and its API](docs/Web-Release.md#hosting-decision). Everyone with access can post and delete as Pip.
 
