@@ -23,10 +23,15 @@ test('search preserves case through pagination, detail and browser history', asy
 })
 
 test('retry keeps the failed query and loads its results', async ({ page }) => {
-  await page.route('**/api/search?*', route => route.fulfill({
-    status: 503,
-    json: { error: { code: 'unavailable', message: 'Try later' } },
-  }), { times: 1 })
+  await page.route(
+    '**/api/search?*',
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: { code: 'unavailable', message: 'Try later' } },
+      }),
+    { times: 1 },
+  )
   await page.goto('/search?q=Twigs')
   await expect(page.getByRole('alert')).toContainText('Couldn’t load search results')
   await page.getByRole('button', { name: 'Try again' }).click()

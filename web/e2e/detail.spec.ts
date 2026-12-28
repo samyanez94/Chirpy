@@ -6,7 +6,7 @@ for (const path of ['/', '/profile']) {
     const text = path === '/' ? 'Crumb 10' : 'My Crumb 10'
     const row = page.getByRole('article').filter({ hasText: text })
     const opener = row.getByRole('button', { name: /View post/ })
-    await row.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     const scrollY = await page.evaluate(() => window.scrollY)
     expect(scrollY).toBeGreaterThan(0)
     const dialog = page.getByRole('dialog', { name: 'Post' })
@@ -28,7 +28,7 @@ for (const path of ['/', '/profile']) {
 
 test('profile keeps its author filter through pagination and refresh', async ({ page }) => {
   const requests: string[] = []
-  page.on('request', request => {
+  page.on('request', (request) => {
     const url = new URL(request.url())
     if (url.pathname === '/api/feed') requests.push(url.search)
   })

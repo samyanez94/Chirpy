@@ -1,10 +1,14 @@
 import { expect, test } from '@playwright/test'
 
-test('validates trimmed code points, keeps drafts and prevents duplicate publishing', async ({ page }) => {
+test('validates trimmed code points, keeps drafts and prevents duplicate publishing', async ({
+  page,
+}) => {
   let release!: () => void
-  const gate = new Promise<void>(resolve => { release = resolve })
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
   const requests: unknown[] = []
-  await page.route('**/api/posts', async route => {
+  await page.route('**/api/posts', async (route) => {
     requests.push(route.request().postDataJSON())
     await gate
     await route.continue()
@@ -31,7 +35,10 @@ test('validates trimmed code points, keeps drafts and prevents duplicate publish
   await expect(draft).toHaveValue('  Fresh crumbs!  ')
   await publish.click()
   await expect(page.getByRole('button', { name: 'Publishing…' })).toBeDisabled()
-  await page.getByRole('dialog').locator('form').evaluate(form => (form as HTMLFormElement).requestSubmit())
+  await page
+    .getByRole('dialog')
+    .locator('form')
+    .evaluate((form) => (form as HTMLFormElement).requestSubmit())
   await page.keyboard.press('Escape')
   await expect(draft).toBeVisible()
   release()
@@ -45,11 +52,13 @@ test('validates trimmed code points, keeps drafts and prevents duplicate publish
 
 test('a shared quota error keeps the draft until an explicit retry', async ({ page }) => {
   let attempts = 0
-  await page.route('**/api/posts', route => {
+  await page.route('**/api/posts', (route) => {
     attempts++
-    if (attempts === 1) return route.fulfill({
-      status: 429, json: { error: { code: 'rate_limit_exceeded', message: 'Wait' } },
-    })
+    if (attempts === 1)
+      return route.fulfill({
+        status: 429,
+        json: { error: { code: 'rate_limit_exceeded', message: 'Wait' } },
+      })
     return route.continue()
   })
   await page.goto('/')
@@ -70,10 +79,12 @@ test('a shared quota error keeps the draft until an explicit retry', async ({ pa
   expect(attempts).toBe(2)
 })
 
-test('a confirmed post appears once and makes cached Profile and Search refresh', async ({ page }) => {
+test('a confirmed post appears once and makes cached Profile and Search refresh', async ({
+  page,
+}) => {
   let searches = 0
   let profiles = 0
-  page.on('request', request => {
+  page.on('request', (request) => {
     const url = new URL(request.url())
     if (url.pathname === '/api/search') searches++
     if (url.pathname === '/api/feed' && url.searchParams.has('profile_id')) profiles++
@@ -84,14 +95,20 @@ test('a confirmed post appears once and makes cached Profile and Search refresh'
   await expect(page.getByRole('article').first()).toContainText('Crumb 1')
   await page.getByRole('link', { name: 'Profile' }).press('Enter')
   await expect(page.getByRole('article').first()).toContainText('My Crumb 1')
-  await page.route('**/api/posts', route => route.fulfill({
-    status: 201,
-    json: {
-      id: '00000000-0000-4000-8000-000000000001', text: 'New bagel',
-      author: { id: '1', displayName: 'Test Sparrow', username: 'testbird', avatarURL: null },
-      createdAt: '2026-01-02T00:00:00Z', imageURL: null, isLiked: false, likeCount: 0,
-    },
-  }))
+  await page.route('**/api/posts', (route) =>
+    route.fulfill({
+      status: 201,
+      json: {
+        id: '00000000-0000-4000-8000-000000000001',
+        text: 'New bagel',
+        author: { id: '1', displayName: 'Test Sparrow', username: 'testbird', avatarURL: null },
+        createdAt: '2026-01-02T00:00:00Z',
+        imageURL: null,
+        isLiked: false,
+        likeCount: 0,
+      },
+    }),
+  )
   await page.getByRole('button', { name: 'Post', exact: true }).click()
   await page.getByRole('textbox').fill('New bagel')
   await page.getByRole('button', { name: 'Publish' }).click()
@@ -104,9 +121,12 @@ test('a confirmed post appears once and makes cached Profile and Search refresh'
   await expect.poll(() => searches).toBeGreaterThan(1)
 })
 
-test('going offline keeps the draft and does not queue a post for reconnection', async ({ page, context }) => {
+test('going offline keeps the draft and does not queue a post for reconnection', async ({
+  page,
+  context,
+}) => {
   let writes = 0
-  page.on('request', request => {
+  page.on('request', (request) => {
     if (request.url().endsWith('/api/posts')) writes++
   })
   await page.goto('/')

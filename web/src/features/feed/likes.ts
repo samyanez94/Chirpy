@@ -1,4 +1,10 @@
-import { skipToken, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  skipToken,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { setLike, type Post } from '../../api/client'
 
@@ -28,8 +34,10 @@ export function useLike(post: Post) {
   const mutationKey = ['post', post.id, 'like']
   const states = useMutationState({
     filters: { mutationKey: ['post', post.id] },
-    select: mutation => mutation.state.status === 'pending' || mutation.options.mutationKey?.[2] === 'like'
-      ? mutation.state.status : undefined,
+    select: (mutation) =>
+      mutation.state.status === 'pending' || mutation.options.mutationKey?.[2] === 'like'
+        ? mutation.state.status
+        : undefined,
   })
   const status = states.at(-1)
   const mutation = useMutation({

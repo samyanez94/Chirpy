@@ -27,13 +27,20 @@ export default defineConfig({
       url: baseURL,
     },
   ],
-  projects: (['chromium', 'firefox', 'webkit'] as const).flatMap(browserName => {
-    const launchOptions = browserName === 'firefox' && process.platform === 'darwin'
-      ? { env: { ...process.env, CFFIXED_USER_HOME: firefoxHome } }
-      : {}
+  projects: (['chromium', 'firefox', 'webkit'] as const).flatMap((browserName) => {
+    const launchOptions =
+      browserName === 'firefox' && process.platform === 'darwin'
+        ? { env: { ...process.env, CFFIXED_USER_HOME: firefoxHome } }
+        : {}
     return [
-      { name: browserName + '-desktop', use: { browserName, launchOptions, viewport: { width: 1280, height: 800 } } },
-      { name: browserName + '-phone', use: { browserName, launchOptions, viewport: { width: 375, height: 667 } } },
+      {
+        name: browserName + '-desktop',
+        use: { browserName, launchOptions, viewport: { width: 1280, height: 800 } },
+      },
+      {
+        name: browserName + '-phone',
+        use: { browserName, launchOptions, viewport: { width: 375, height: 667 } },
+      },
     ]
   }),
 })

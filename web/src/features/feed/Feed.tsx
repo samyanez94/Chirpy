@@ -12,7 +12,11 @@ export function Feed({ profileId, query }: FeedProps) {
   const client = useQueryClient()
   const likes = useConfirmedLikes()
   const feed = useInfiniteQuery({
-    queryKey: query ? ['search', query] : profileId ? ['feed', 'profile', profileId] : ['feed', 'home'],
+    queryKey: query
+      ? ['search', query]
+      : profileId
+        ? ['feed', 'profile', profileId]
+        : ['feed', 'home'],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const version = likeVersion(client)
@@ -23,20 +27,28 @@ export function Feed({ profileId, query }: FeedProps) {
     },
     getNextPageParam: (last, _pages, _param, cursors) =>
       last.hasMore && last.nextCursor && !cursors.includes(last.nextCursor)
-        ? last.nextCursor : undefined,
+        ? last.nextCursor
+        : undefined,
     retry: false,
     staleTime: 60_000,
   })
-  const posts = feed.data?.pages.flatMap(page => withoutDeleted(client, page).posts.map(post => {
-    const update = likes[post.id]
-    return update?.version > page.version
-      ? { ...post, isLiked: update.isLiked, likeCount: update.likeCount }
-      : post
-  })) ?? []
-  const error = feed.error instanceof ApiError && feed.error.code === 'configuration_error'
-    ? 'The web server needs a Chirpy API URL and key.'
-    : query ? 'Couldn’t load search results.'
-    : feed.data ? 'Couldn’t refresh the feed.' : 'Couldn’t load the feed.'
+  const posts =
+    feed.data?.pages.flatMap((page) =>
+      withoutDeleted(client, page).posts.map((post) => {
+        const update = likes[post.id]
+        return update?.version > page.version
+          ? { ...post, isLiked: update.isLiked, likeCount: update.likeCount }
+          : post
+      }),
+    ) ?? []
+  const error =
+    feed.error instanceof ApiError && feed.error.code === 'configuration_error'
+      ? 'The web server needs a Chirpy API URL and key.'
+      : query
+        ? 'Couldn’t load search results.'
+        : feed.data
+          ? 'Couldn’t refresh the feed.'
+          : 'Couldn’t load the feed.'
 
   return (
     <>

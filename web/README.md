@@ -39,6 +39,8 @@ npm run check
 
 On Linux, add `--with-deps` to the install command if system libraries are missing.
 
+Run `npm run format` from `web/` to apply Prettier. Use `npm run format:check` to verify formatting without editing files. CI runs this check as part of `npm run check`.
+
 Run individual checks with `npm run lint`, `npm run typecheck` and `npm test`. Run `npm run build` before `npm run e2e` to test the latest production bundle. Playwright starts a preview on port 4173 and a stub upstream on 4174. The suite checks phone and desktop layouts in Chromium, Firefox and WebKit. Use `npm run e2e -- --project=chromium-phone` for a focused run.
 
 See the [web release guide](../docs/Web-Release.md) for hosting, verification, screenshots and recovery.

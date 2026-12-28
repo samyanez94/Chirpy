@@ -20,9 +20,7 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
     if (!post && !create && path !== '/profile' && path !== '/feed' && path !== '/search') {
       return fail(404, 'not_found', 'Unknown API route.')
     }
-    const methods = post
-      ? (post[1] ? ['POST', 'DELETE'] : ['DELETE'])
-      : (create ? ['POST'] : ['GET'])
+    const methods = post ? (post[1] ? ['POST', 'DELETE'] : ['DELETE']) : create ? ['POST'] : ['GET']
     if (!methods.includes(req.method)) {
       res.set('Allow', methods.join(', '))
       return fail(405, 'method_not_allowed', 'Unsupported request method.')
@@ -32,23 +30,43 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
         return fail(403, 'read_only', 'This preview is read-only.')
       }
       const expected = env.CHIRPY_WEB_ORIGIN || req.protocol + '://' + req.headers.host
-      if (req.headers.origin !== expected || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
+      if (
+        req.headers.origin !== expected ||
+        (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
+      ) {
         return fail(403, 'forbidden', 'A same-origin request is required.')
       }
       if (query) return fail(400, 'invalid_request', 'Writes do not accept query parameters.')
-      if (post && (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0)) {
+      if (
+        post &&
+        (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) !== 0)
+      ) {
         return fail(400, 'invalid_request', 'This request does not accept a body.')
       }
     }
-    if (!origin || !key || !['https:', 'http:'].includes(origin.protocol)
-        || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
-      return fail(503, 'configuration_error', 'Configure CHIRPY_API_BASE_URL and CHIRPY_API_KEY on the server.')
+    if (
+      !origin ||
+      !key ||
+      !['https:', 'http:'].includes(origin.protocol) ||
+      origin.username ||
+      origin.password ||
+      origin.pathname !== '/' ||
+      origin.search ||
+      origin.hash
+    ) {
+      return fail(
+        503,
+        'configuration_error',
+        'Configure CHIRPY_API_BASE_URL and CHIRPY_API_KEY on the server.',
+      )
     }
     const headers: Record<string, string> = { 'X-Chirpy-API-Key': key }
     let body: string | undefined
     if (create) {
       if (!req.is('application/json')) return fail(415, 'invalid_request', 'Expected JSON.')
-      const parsed = await new Promise<boolean>(resolve => parseJson(req, res, error => resolve(!error)))
+      const parsed = await new Promise<boolean>((resolve) =>
+        parseJson(req, res, (error) => resolve(!error)),
+      )
       const payload = req.body
       if (!parsed || typeof payload?.text !== 'string' || Object.keys(payload).length !== 1) {
         return fail(400, 'invalid_request', 'Send only a text string.')
@@ -65,7 +83,8 @@ export function api(env: NodeJS.ProcessEnv): RequestHandler {
         return fail(400, 'invalid_request', 'Enter one search term of 2–100 characters.')
       }
     }
-    const allowed = path === '/search' ? ['q', 'limit', 'cursor'] : ['profile_id', 'limit', 'cursor']
+    const allowed =
+      path === '/search' ? ['q', 'limit', 'cursor'] : ['profile_id', 'limit', 'cursor']
     for (const [name, value] of params) {
       if (path === '/profile' || !allowed.includes(name)) {
         return fail(400, 'invalid_request', 'Unsupported query parameter.')
