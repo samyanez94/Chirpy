@@ -1,6 +1,6 @@
 # Chirpy for the web
 
-This React and TypeScript preview includes Home, Search and Profile. It uses artwork from the repository’s `supabase/assets` directory. The shell loads the shared profile and posts through a read-only server adapter. Home loads the paginated feed with refresh and automatic or manual loading. Search still shows a preview.
+This React and TypeScript preview includes Home, Search and Profile. It uses artwork from the repository’s `supabase/assets` directory. The shell loads the shared profile and posts through a read-only server adapter. Home and Profile share a paginated feed with refresh and automatic or manual loading. Profile shows only the shared author’s posts. Open a post from either list and use Close, Escape or browser Back to return to the same spot. Search still shows a preview.
 
 With Node.js 26 and npm, run from the repository root:
 

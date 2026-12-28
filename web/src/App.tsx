@@ -1,6 +1,6 @@
 import { Bird, House, Search, UserRound } from 'lucide-react'
 import { Link, NavLink, Route, Routes } from 'react-router'
-import { HomeFeed } from './features/feed/HomeFeed'
+import { Feed } from './features/feed/Feed'
 import pigeon from '../../supabase/assets/posts/pigeon-bagel-v1.jpg'
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
@@ -55,7 +55,7 @@ function Shell() {
       </nav>
       <main>
         <Routes>
-          <Route path="/" element={<HomeFeed />} />
+          <Route path="/" element={<><title>Home · Chirpy</title><Feed /></>} />
           <Route path="/search" element={
             <Page name="Search">
               <img src={pigeon} alt="A pigeon with a bagel" />
@@ -64,27 +64,30 @@ function Shell() {
             </Page>
           } />
           <Route path="/profile" element={
-            <Page name="Profile">
-              {user ? (
-                <>
-                  <img className={styles.avatar} src={user.avatarURL ?? fallback} alt="" />
-                  <h2>{user.displayName}</h2>
-                  <span>@{user.username}</span>
-                  <p>Everyone trying Chirpy shares this demo profile.</p>
-                </>
-              ) : profile.isPending ? (
-                <p role="status">Loading profile…</p>
-              ) : (
-                <>
-                  <p role="alert">
-                    {profile.error instanceof ApiError && profile.error.code === 'configuration_error'
-                      ? 'The web server needs a Chirpy API URL and key.'
-                      : 'Couldn’t load the shared profile.'}
-                  </p>
-                  <button onClick={() => profile.refetch()}>Try again</button>
-                </>
-              )}
-            </Page>
+            <>
+              <Page name="Profile">
+                {user ? (
+                  <>
+                    <img className={styles.avatar} src={user.avatarURL ?? fallback} alt="" />
+                    <h2>{user.displayName}</h2>
+                    <span>@{user.username}</span>
+                    <p>Everyone trying Chirpy shares this demo profile.</p>
+                  </>
+                ) : profile.isPending ? (
+                  <p role="status">Loading profile…</p>
+                ) : (
+                  <>
+                    <p role="alert">
+                      {profile.error instanceof ApiError && profile.error.code === 'configuration_error'
+                        ? 'The web server needs a Chirpy API URL and key.'
+                        : 'Couldn’t load the shared profile.'}
+                    </p>
+                    <button onClick={() => profile.refetch()}>Try again</button>
+                  </>
+                )}
+              </Page>
+              {user && <Feed profileId={user.id} />}
+            </>
           } />
           <Route path="*" element={
             <Page name="Page not found"><Link to="/">Back to Home</Link></Page>
