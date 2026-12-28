@@ -2,10 +2,8 @@ name: Web
 
 on:
   pull_request:
-    paths: ['web/**', 'supabase/assets/**', '.github/workflows/web.yml']
   push:
     branches: [main]
-    paths: ['web/**', 'supabase/assets/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,7 +14,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+    with:
+      platform: web
+
   validation:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run != 'false') }}
     name: Web validation
     runs-on: ubuntu-24.04
     timeout-minutes: 15
