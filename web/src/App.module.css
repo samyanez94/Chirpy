@@ -2,7 +2,8 @@
   --surface: white;
   --muted: #526474;
   --accent: #007aff;
-  --on-accent: #001329;
+  --accent-fill: #096de3;
+  --on-accent: white;
   --accent-text: #0059ba;
   --highlight: #dcebff;
   --border: #dce6eb;
@@ -19,8 +20,6 @@
     color-scheme: dark;
     --surface: #161e29;
     --muted: #a6b6c9;
-    --accent-fill: #096de3;
-    --on-accent: white;
     --accent-text: #69afff;
     --highlight: #202d3d;
     --border: #2d3f54;
@@ -153,7 +152,7 @@
 .panel button,
 .panel a {
   margin-top: 1.25rem;
-  background: var(--accent-fill, var(--accent));
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 

@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  background: var(--accent-fill, var(--accent));
+  background: var(--accent-fill);
   color: var(--on-accent);
   font: inherit;
   font-weight: 650;
